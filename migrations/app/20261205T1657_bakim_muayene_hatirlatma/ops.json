@@ -1,0 +1,242 @@
+[
+  {
+    "id": "column.public.Arac.muayeneHatirlatmaGonderildiAt",
+    "label": "Add column \"muayeneHatirlatmaGonderildiAt\" to \"Arac\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "muayeneHatirlatmaGonderildiAt",
+        "table": "Arac"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"muayeneHatirlatmaGonderildiAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Arac",
+          "muayeneHatirlatmaGonderildiAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"muayeneHatirlatmaGonderildiAt\" on \"Arac\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"muayeneHatirlatmaGonderildiAt\"",
+        "sql": "ALTER TABLE \"public\".\"Arac\" ADD COLUMN \"muayeneHatirlatmaGonderildiAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"muayeneHatirlatmaGonderildiAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Arac",
+          "muayeneHatirlatmaGonderildiAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"muayeneHatirlatmaGonderildiAt\" on \"Arac\""
+        }
+      },
+      {
+        "description": "verify column \"muayeneHatirlatmaGonderildiAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Arac",
+          "muayeneHatirlatmaGonderildiAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Arac.muayeneTarihi",
+    "label": "Add column \"muayeneTarihi\" to \"Arac\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "muayeneTarihi",
+        "table": "Arac"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"muayeneTarihi\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Arac",
+          "muayeneTarihi"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"muayeneTarihi\" on \"Arac\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"muayeneTarihi\"",
+        "sql": "ALTER TABLE \"public\".\"Arac\" ADD COLUMN \"muayeneTarihi\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"muayeneTarihi\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Arac",
+          "muayeneTarihi"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"muayeneTarihi\" on \"Arac\""
+        }
+      },
+      {
+        "description": "verify column \"muayeneTarihi\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Arac",
+          "muayeneTarihi",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Is.bakimHatirlatmaGonderildiAt",
+    "label": "Add column \"bakimHatirlatmaGonderildiAt\" to \"Is\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "bakimHatirlatmaGonderildiAt",
+        "table": "Is"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"bakimHatirlatmaGonderildiAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Is",
+          "bakimHatirlatmaGonderildiAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"bakimHatirlatmaGonderildiAt\" on \"Is\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"bakimHatirlatmaGonderildiAt\"",
+        "sql": "ALTER TABLE \"public\".\"Is\" ADD COLUMN \"bakimHatirlatmaGonderildiAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"bakimHatirlatmaGonderildiAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Is",
+          "bakimHatirlatmaGonderildiAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"bakimHatirlatmaGonderildiAt\" on \"Is\""
+        }
+      },
+      {
+        "description": "verify column \"bakimHatirlatmaGonderildiAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Is",
+          "bakimHatirlatmaGonderildiAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Is.sonrakiBakimTarihi",
+    "label": "Add column \"sonrakiBakimTarihi\" to \"Is\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "sonrakiBakimTarihi",
+        "table": "Is"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"sonrakiBakimTarihi\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Is",
+          "sonrakiBakimTarihi"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"sonrakiBakimTarihi\" on \"Is\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"sonrakiBakimTarihi\"",
+        "sql": "ALTER TABLE \"public\".\"Is\" ADD COLUMN \"sonrakiBakimTarihi\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"sonrakiBakimTarihi\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Is",
+          "sonrakiBakimTarihi"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"sonrakiBakimTarihi\" on \"Is\""
+        }
+      },
+      {
+        "description": "verify column \"sonrakiBakimTarihi\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Is",
+          "sonrakiBakimTarihi",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  }
+]

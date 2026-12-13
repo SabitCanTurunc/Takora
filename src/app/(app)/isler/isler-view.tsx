@@ -1,35 +1,25 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ClipboardList, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import dynamic from "next/dynamic";
 import { Card, CardContent } from "@/components/ui/card";
-import { YeniIsDialog } from "@/components/dialogs/yeni-is-dialog";
-import { IsDetayDialog, type IsDetay } from "@/components/dialogs/is-detay-dialog";
+import type { IsDetay } from "@/components/dialogs/is-detay-dialog";
+import type { AsamaTipi } from "@/types/isler";
 
-type IsKaydi = {
-  id: string;
-  baslik: string;
-  musteriId: string | null;
-  aracId: string | null;
-  asama: "BEKLIYOR" | "DEVAM_EDIYOR" | "TAMAMLANDI" | "TESLIM_EDILDI" | "IPTAL";
-  tahminiTutar: number | null;
-  km?: number | null;
-  aciklama: string | null;
-  saat?: string;
-  tarih?: string;
-  musteriAd: string;
-  telefon?: string;
-  plaka?: string;
-  markaModel?: string;
-  notlar: { id: string; metin: string; tarih: string }[];
-  fotolar: { id: string; key: string; tip?: string }[];
-  takipToken?: string | null;
-};
+const YeniIsDialog = dynamic(() =>
+  import("@/components/dialogs/yeni-is-dialog").then((m) => ({ default: m.YeniIsDialog }))
+);
+const IsDetayDialog = dynamic(
+  () => import("@/components/dialogs/is-detay-dialog").then((m) => ({ default: m.IsDetayDialog })),
+  { ssr: false }
+);
 
 const asamaBadge: Record<
-  IsKaydi["asama"],
+  AsamaTipi,
   { label: string; variant: "default" | "warning" | "info" | "success" | "outline" }
 > = {
   BEKLIYOR: { label: "Bekliyor", variant: "default" },
@@ -42,11 +32,16 @@ const asamaBadge: Record<
 export default function IslerView({
   isler,
 }: {
-  isler: IsKaydi[];
+  isler: IsDetay[];
 }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [seciliId, setSeciliId] = useState<string | null>(null);
+  const queryIsId = searchParams.get("isId");
+  const aktifSeciliId = seciliId ?? queryIsId;
   const [filtre, setFiltre] = useState<string>("TUMU");
   const [arama, setArama] = useState("");
+  const [gorunenSayi, setGorunenSayi] = useState(24);
 
   const filtrelenmis = useMemo(() => {
     const term = arama.trim().toLowerCase();
@@ -55,7 +50,7 @@ export default function IslerView({
       if (!term) return true;
       return (
         i.baslik.toLowerCase().includes(term) ||
-        i.musteriAd.toLowerCase().includes(term) ||
+        (i.musteriAd || "").toLowerCase().includes(term) ||
         (i.plaka || "").toLowerCase().includes(term) ||
         (i.markaModel || "").toLowerCase().includes(term) ||
         (i.telefon || "").toLowerCase().includes(term) ||
@@ -64,7 +59,7 @@ export default function IslerView({
     });
   }, [isler, filtre, arama]);
 
-  const seciliIs = isler.find((i) => i.id === seciliId) || null;
+  const seciliIs = isler.find((i) => i.id === aktifSeciliId) || null;
 
   return (
     <div className="max-w-5xl flex flex-col gap-6">
@@ -135,7 +130,7 @@ export default function IslerView({
         <Card>
           <CardContent className="p-0">
             <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {filtrelenmis.map((is) => {
+              {filtrelenmis.slice(0, gorunenSayi).map((is) => {
                 const badge = asamaBadge[is.asama];
                 return (
                   <li key={is.id}>
@@ -179,15 +174,30 @@ export default function IslerView({
                 );
               })}
             </ul>
+            {filtrelenmis.length > gorunenSayi && (
+              <div className="p-4 border-t border-zinc-100 dark:border-zinc-800 flex justify-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setGorunenSayi((n) => n + 24)}
+                >
+                  Daha fazla göster ({filtrelenmis.length - gorunenSayi} kaldı)
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
 
       <IsDetayDialog
-        isKaydi={seciliIs as unknown as IsDetay}
+        isKaydi={seciliIs}
         open={Boolean(seciliIs)}
         onOpenChange={(acik) => {
-          if (!acik) setSeciliId(null);
+          if (!acik) {
+            setSeciliId(null);
+            if (queryIsId) router.replace("/isler");
+          }
         }}
       />
     </div>

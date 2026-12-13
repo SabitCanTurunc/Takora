@@ -2,12 +2,18 @@
 
 import { db } from "@/prisma/db";
 import { revalidatePath } from "next/cache";
-import { aktifIsletmeId, yetkiKontrol } from "@/lib/tenant";
+import { aktifIsletmeId, aktifUyelik, yetkiKontrol } from "@/lib/tenant";
+import { telefonEsitMi, plakaNormalize } from "@/lib/utils";
+import { logYaz } from "@/lib/audit";
 import { r2, R2_BUCKET } from "@/lib/r2";
 import { PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { randomUUID } from "crypto";
 import { getWhatsappProvider } from "@/lib/whatsapp";
-import { plakaExtract } from "@/lib/ai";
+import { aracBilgiExtract } from "@/lib/ai";
+import { ocrLimitKontrol } from "@/lib/ocr-limit";
+import { planBilgisi } from "@/lib/planlar";
+import { aktifIsBul, asamaEtiketi } from "@/lib/isler";
+import { bildirimOlustur } from "@/lib/bildirim";
 
 type IsAsama =
   | "BEKLIYOR"
@@ -24,11 +30,8 @@ async function musteriBulVeyaOlustur(
 ) {
   // Önce telefon ile ara
   if (telefon) {
-    const temizTel = telefon.replace(/\D/g, "");
     const musteriler = await db.orm.public.Musteri.where({ isletmeId }).all();
-    const mevcut = musteriler.find(
-      (m) => m.telefon && m.telefon.replace(/\D/g, "") === temizTel
-    );
+    const mevcut = musteriler.find((m) => telefonEsitMi(m.telefon, telefon));
     if (mevcut) return mevcut;
   }
 
@@ -45,32 +48,54 @@ async function musteriBulVeyaOlustur(
   });
 }
 
+async function isTenantDogrula(isId: string, isletmeId: string) {
+  return db.orm.public.Is.where({ id: isId, isletmeId }).first();
+}
+
 async function aracBulVeyaOlustur(
   isletmeId: string,
   musteriId: string,
   plaka?: string,
-  markaModel?: string
+  marka?: string,
+  model?: string
 ) {
   if (!plaka) return null;
 
-  const temiz = plaka.replace(/\s+/g, "").toUpperCase();
+  const temiz = plaka.replace(/[^A-Z0-9]/gi, "").toUpperCase();
 
   // Aynı işletmedeki tüm müşterilerin araçlarında plakayı ara
   const musteriler = await db.orm.public.Musteri.where({ isletmeId }).all();
-  const musteriIds = new Set(musteriler.map((m) => m.id));
-  const tumAraclar = await db.orm.public.Arac.all();
+  const musteriIds = musteriler.map((m) => m.id);
+  const tumAraclar =
+    musteriIds.length > 0
+      ? await db.orm.public.Arac.where((a) => a.musteriId.in(musteriIds)).all()
+      : [];
   const mevcut = tumAraclar.find(
-    (a) =>
-      musteriIds.has(a.musteriId) &&
-      a.plaka &&
-      a.plaka.replace(/\s+/g, "").toUpperCase() === temiz
+    (a) => a.plaka && a.plaka.replace(/[^A-Z0-9]/gi, "").toUpperCase() === temiz
   );
-  if (mevcut) return mevcut;
+  if (mevcut) {
+    const yeniMarka = marka || mevcut.marka || null;
+    const yeniModel = model || mevcut.model || null;
+    if (
+      yeniMarka !== (mevcut.marka ?? null) ||
+      yeniModel !== (mevcut.model ?? null)
+    ) {
+      await db.orm.public.Arac.where({ id: mevcut.id }).update({
+        marka: yeniMarka,
+        model: yeniModel,
+      });
+      return { ...mevcut, marka: yeniMarka, model: yeniModel };
+    }
+    return mevcut;
+  }
 
   return db.orm.public.Arac.create({
+    isletmeId,
     musteriId,
     plaka: plaka.toUpperCase(),
-    marka: markaModel || null,
+    plakaNormalize: plakaNormalize(plaka) || null,
+    marka: marka || null,
+    model: model || null,
   });
 }
 
@@ -81,16 +106,38 @@ export async function isEkle(formData: FormData) {
   const baslik = String(formData.get("baslik") || "").trim();
   const musteri = String(formData.get("musteri") || "").trim();
   const telefon = String(formData.get("telefon") || "").trim();
-  const plaka = String(formData.get("plaka") || "").trim();
-  const markaModel = String(formData.get("markaModel") || "").trim();
+  const plakaRaw = String(formData.get("plaka") || "").trim();
+  const plaka = plakaRaw === "-" ? "" : plakaRaw;
+  const markaRaw = String(formData.get("marka") || "").trim().toLocaleUpperCase("tr-TR");
+  const modelRaw = String(formData.get("model") || "").trim().toLocaleUpperCase("tr-TR");
+  const marka = markaRaw === "-" ? "" : markaRaw;
+  const model = modelRaw === "-" ? "" : modelRaw;
   const tahminiTutarRaw = String(formData.get("tahminiTutar") || "").trim();
   const kmRaw = String(formData.get("km") || "").trim();
+  const sonrakiBakimRaw = String(formData.get("sonrakiBakimTarihi") || "").trim();
   const aciklama = String(formData.get("aciklama") || "").trim();
   const asama = (String(formData.get("asama") || "BEKLIYOR").trim() ||
     "BEKLIYOR") as IsAsama;
 
-  if (!baslik || !musteri) {
-    return { hata: "İş başlığı ve müşteri zorunludur." };
+  if (!baslik || !musteri || musteri === "-") {
+    return { hata: "İş başlığı ve müşteri adı zorunludur." };
+  }
+
+  const isletme = await db.orm.public.Isletme.where({ id: isletmeId }).first();
+  const planOzellik = planBilgisi(isletme?.plan, isletme?.planBitisTarihi);
+  if (planOzellik.aylikIsLimiti !== null) {
+    const ayBasi = new Date();
+    ayBasi.setDate(1);
+    ayBasi.setHours(0, 0, 0, 0);
+    const tumIsler = await db.orm.public.Is.where({ isletmeId }).all();
+    const buAyIsSayisi = tumIsler.filter(
+      (kayit) => new Date(kayit.createdAt) >= ayBasi
+    ).length;
+    if (buAyIsSayisi >= planOzellik.aylikIsLimiti) {
+      return {
+        hata: `Ücretsiz planda aylık ${planOzellik.aylikIsLimiti} iş kaydı limitine ulaştınız. Sınırsız kayıt için Premium'a geçin.`,
+      };
+    }
   }
 
   const musteriKaydi = await musteriBulVeyaOlustur(
@@ -103,8 +150,22 @@ export async function isEkle(formData: FormData) {
     isletmeId,
     musteriKaydi.id,
     plaka,
-    markaModel
+    marka,
+    model
   );
+
+  if (aracKaydi) {
+    const aracIsleri = await db.orm.public.Is.where({
+      isletmeId,
+      aracId: aracKaydi.id,
+    }).all();
+    const aktifIs = aktifIsBul(aracIsleri, aracKaydi.id);
+    if (aktifIs) {
+      return {
+        hata: `Bu araç (${aracKaydi.plaka || plaka}) için henüz teslim edilmemiş aktif bir iş kaydı bulunuyor: "${aktifIs.baslik}" (${asamaEtiketi(aktifIs.asama)}). Yeni iş açmadan önce mevcut işi teslim edin veya iptal edin.`,
+      };
+    }
+  }
 
   await db.orm.public.Is.create({
     isletmeId,
@@ -115,6 +176,7 @@ export async function isEkle(formData: FormData) {
     asama,
     tahminiTutar: tahminiTutarRaw ? Number(tahminiTutarRaw) : null,
     km: kmRaw ? Number(kmRaw) : null,
+    sonrakiBakimTarihi: sonrakiBakimRaw ? new Date(sonrakiBakimRaw) : null,
   });
 
   // Araç kilometresini güncelle
@@ -123,6 +185,24 @@ export async function isEkle(formData: FormData) {
       km: Number(kmRaw),
     });
   }
+
+  await bildirimOlustur({
+    isletmeId,
+    tip: "BASARI",
+    baslik: "Yeni iş kaydı açıldı",
+    mesaj: `${baslik} — ${musteri}${plaka ? ` (${plaka})` : ""}`,
+    link: "/isler",
+  });
+
+  const { session, impersonatorId } = await aktifUyelik();
+  await logYaz({
+    isletmeId,
+    userId: session.user.id ?? null,
+    impersonatorId,
+    eylem: "IS_OLUSTURULDU",
+    hedefTip: "IS",
+    detay: { baslik, musteri, plaka: plaka || null },
+  });
 
   revalidatePath("/isler");
   revalidatePath("/musteriler");
@@ -133,24 +213,133 @@ export async function isEkle(formData: FormData) {
 
 export async function isAsamaGuncelle(isId: string, asama: IsAsama) {
   await yetkiKontrol("CALISAN");
+  const { isletmeId, session, impersonatorId } = await aktifUyelik();
+  const is = await isTenantDogrula(isId, isletmeId);
+  if (!is) return { hata: "İş bulunamadı." };
   await db.orm.public.Is.where({ id: isId }).update({ asama });
+
+  await logYaz({
+    isletmeId,
+    userId: session.user.id ?? null,
+    impersonatorId,
+    eylem: "IS_ASAMA_GUNCELLENDI",
+    hedefTip: "IS",
+    hedefId: isId,
+    detay: { baslik: is.baslik, eskiAsama: is.asama, yeniAsama: asama },
+  });
+
+  if (asama === "TESLIM_EDILDI") {
+    await bildirimOlustur({
+      isletmeId,
+      tip: "BASARI",
+      baslik: "İş müşteriye teslim edildi",
+      mesaj: is.baslik,
+      link: "/isler",
+    });
+  }
+
   revalidatePath("/isler");
+  revalidatePath("/dashboard");
+  return null;
+}
+
+export async function isGuncelle(isId: string, formData: FormData) {
+  await yetkiKontrol("CALISAN");
+  const isletmeId = await aktifIsletmeId();
+  const is = await isTenantDogrula(isId, isletmeId);
+  if (!is) return { hata: "İş bulunamadı." };
+
+  const baslik = String(formData.get("baslik") || "").trim();
+  const aciklama = String(formData.get("aciklama") || "").trim();
+  const tahminiTutarRaw = String(formData.get("tahminiTutar") || "").trim();
+  const kmRaw = String(formData.get("km") || "").trim();
+  const sonrakiBakimRaw = String(formData.get("sonrakiBakimTarihi") || "").trim();
+
+  if (!baslik) return { hata: "İş başlığı zorunludur." };
+
+  const yeniBakimTarihi = sonrakiBakimRaw ? new Date(sonrakiBakimRaw) : null;
+  const eskiBakimIso = is.sonrakiBakimTarihi
+    ? new Date(is.sonrakiBakimTarihi).toISOString().split("T")[0]
+    : "";
+  const bakimDegisti = sonrakiBakimRaw !== eskiBakimIso;
+
+  await db.orm.public.Is.where({ id: isId }).update({
+    baslik,
+    aciklama: aciklama || null,
+    tahminiTutar: tahminiTutarRaw ? Number(tahminiTutarRaw) : null,
+    km: kmRaw ? Number(kmRaw) : null,
+    sonrakiBakimTarihi: yeniBakimTarihi,
+    ...(bakimDegisti ? { bakimHatirlatmaGonderildiAt: null } : {}),
+  });
+
+  revalidatePath("/isler");
+  revalidatePath("/dashboard");
+  revalidatePath("/musteriler");
+  revalidatePath("/araclar");
+  revalidatePath("/borc-defteri");
+  return null;
+}
+
+export async function isSil(isId: string) {
+  await yetkiKontrol("YONETICI");
+  const { isletmeId, session, impersonatorId } = await aktifUyelik();
+  const is = await isTenantDogrula(isId, isletmeId);
+  if (!is) return { hata: "İş bulunamadı." };
+
+  const fotolar = await db.orm.public.IsFoto.where({ isId }).all();
+  for (const foto of fotolar) {
+    try {
+      await r2.send(
+        new DeleteObjectCommand({
+          Bucket: R2_BUCKET,
+          Key: foto.key,
+        })
+      );
+    } catch {
+      // R2'den silinemezse devam et
+    }
+  }
+
+  await db.orm.public.Is.where({ id: isId }).delete();
+
+  await logYaz({
+    isletmeId,
+    userId: session.user.id ?? null,
+    impersonatorId,
+    eylem: "IS_SILINDI",
+    hedefTip: "IS",
+    hedefId: isId,
+    detay: { baslik: is.baslik },
+  });
+
+  revalidatePath("/isler");
+  revalidatePath("/dashboard");
+  revalidatePath("/musteriler");
+  revalidatePath("/araclar");
+  revalidatePath("/borc-defteri");
   return null;
 }
 
 export async function isNotEkle(isId: string, icerik: string) {
   if (!icerik.trim()) return { hata: "Not boş olamaz." };
   await yetkiKontrol("CALISAN");
+  const isletmeId = await aktifIsletmeId();
+  const is = await isTenantDogrula(isId, isletmeId);
+  if (!is) return { hata: "İş bulunamadı." };
   await db.orm.public.IsNot.create({
     isId,
     icerik: icerik.trim(),
   });
   revalidatePath("/isler");
+  revalidatePath("/dashboard");
   return null;
 }
 
 export async function takipLinkiOlustur(isId: string) {
   await yetkiKontrol("YONETICI");
+  const isletmeId = await aktifIsletmeId();
+  const is = await isTenantDogrula(isId, isletmeId);
+  if (!is) throw new Error("İş bulunamadı.");
   const token = randomUUID();
   const expiresAt = new Date();
   expiresAt.setDate(expiresAt.getDate() + 30);
@@ -164,6 +353,9 @@ export async function takipLinkiOlustur(isId: string) {
 
 export async function takipLinkiIptal(isId: string) {
   await yetkiKontrol("YONETICI");
+  const isletmeId = await aktifIsletmeId();
+  const is = await isTenantDogrula(isId, isletmeId);
+  if (!is) return { hata: "İş bulunamadı." };
   await db.orm.public.Is.where({ id: isId }).update({ takipToken: null });
   revalidatePath("/isler");
   return null;
@@ -176,11 +368,32 @@ export async function fotoEkle(isId: string, formData: FormData) {
   } else {
     await yetkiKontrol("CALISAN");
   }
-  await aktifIsletmeId();
+  const isletmeId = await aktifIsletmeId();
+  const is = await isTenantDogrula(isId, isletmeId);
+  if (!is) return { hata: "İş bulunamadı." };
+
+  const isletme = await db.orm.public.Isletme.where({ id: isletmeId }).first();
+  const planOzellik = planBilgisi(isletme?.plan, isletme?.planBitisTarihi);
+  if (tip === "FATURA" && !planOzellik.faturaYukleme) {
+    return { hata: "Fatura yükleme özelliği Premium planda aktiftir." };
+  }
+
   const files = formData.getAll("foto") as File[];
   const validFiles = files.filter((f) => f && f.size > 0);
 
   if (validFiles.length === 0) return { hata: "Dosya seçilmedi." };
+
+  if (tip !== "FATURA" && planOzellik.isBasinaFotoLimiti !== null) {
+    const mevcutFotolar = await db.orm.public.IsFoto.where({ isId }).all();
+    const mevcutNormalSayi = mevcutFotolar.filter(
+      (f) => (f.tip || "FOTO") !== "FATURA"
+    ).length;
+    if (mevcutNormalSayi + validFiles.length > planOzellik.isBasinaFotoLimiti) {
+      return {
+        hata: `Ücretsiz planda iş başına en fazla ${planOzellik.isBasinaFotoLimiti} fotoğraf yüklenebilir. Premium'a geçin.`,
+      };
+    }
+  }
 
   for (const file of validFiles) {
     if (!file.type.startsWith("image/")) {
@@ -218,8 +431,15 @@ export async function whatsappMesajGonder(isId: string, sablonKey: string) {
   await yetkiKontrol("CALISAN");
   const isletmeId = await aktifIsletmeId();
 
-  const is = await db.orm.public.Is.where({ id: isId }).first();
+  const is = await isTenantDogrula(isId, isletmeId);
   if (!is) return { hata: "İş bulunamadı." };
+
+  const isletme = await db.orm.public.Isletme.where({ id: isletmeId }).first();
+  if (!planBilgisi(isletme?.plan, isletme?.planBitisTarihi).otomatikWhatsapp) {
+    return {
+      hata: "Otomatik WhatsApp bildirimleri Premium planda aktiftir. Manuel paylaşım butonunu kullanabilirsiniz.",
+    };
+  }
 
   const musteri = is.musteriId
     ? await db.orm.public.Musteri.where({ id: is.musteriId }).first()
@@ -272,18 +492,20 @@ export async function musteriAra(telefon: string) {
   const isletmeId = await aktifIsletmeId();
   if (!telefon.trim()) return { musteri: null, araclar: [] };
 
-  const temizTel = telefon.replace(/\D/g, "");
   const musteriler = await db.orm.public.Musteri.where({ isletmeId }).all();
-  const musteri = musteriler.find(
-    (m) => m.telefon && m.telefon.replace(/\D/g, "") === temizTel
-  );
+  const musteri = musteriler.find((m) => telefonEsitMi(m.telefon, telefon));
 
   if (!musteri) return { musteri: null, araclar: [] };
 
   const araclar = await db.orm.public.Arac.where({ musteriId: musteri.id }).all();
   return {
     musteri: { id: musteri.id, ad: musteri.ad, telefon: musteri.telefon },
-    araclar: araclar.map((a) => ({ id: a.id, plaka: a.plaka, marka: a.marka })),
+    araclar: araclar.map((a) => ({
+      id: a.id,
+      plaka: a.plaka,
+      marka: a.marka,
+      model: a.model,
+    })),
   };
 }
 
@@ -291,29 +513,51 @@ export async function aracAra(plaka: string) {
   const isletmeId = await aktifIsletmeId();
   if (!plaka.trim()) return { musteri: null, arac: null };
 
-  const temizPlaka = plaka.replace(/\s+/g, "").toUpperCase();
+  const temizPlaka = plaka.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+  if (!temizPlaka) return { musteri: null, arac: null };
   const musteriler = await db.orm.public.Musteri.where({ isletmeId }).all();
-  const musteriIds = new Set(musteriler.map((m) => m.id));
-  const araclar = await db.orm.public.Arac.all();
+  const musteriIds = musteriler.map((m) => m.id);
+  const araclar =
+    musteriIds.length > 0
+      ? await db.orm.public.Arac.where((a) => a.musteriId.in(musteriIds)).all()
+      : [];
   const arac = araclar.find(
     (a) =>
-      musteriIds.has(a.musteriId) &&
-      a.plaka && a.plaka.replace(/\s+/g, "").toUpperCase() === temizPlaka
+      a.plaka &&
+      a.plaka.replace(/[^A-Z0-9]/gi, "").toUpperCase() === temizPlaka
   );
 
-  if (!arac) return { musteri: null, arac: null };
+  if (!arac) return { musteri: null, arac: null, aktifIs: null };
 
-  const musteri = musteriler.find((m) => m.id === arac.musteriId) || null;
+  const [musteri, aracIsleri] = await Promise.all([
+    Promise.resolve(musteriler.find((m) => m.id === arac.musteriId) || null),
+    db.orm.public.Is.where({ isletmeId, aracId: arac.id }).all(),
+  ]);
+  const aktifIs = aktifIsBul(aracIsleri, arac.id);
+  const musteriAd = musteri
+    ? [musteri.ad, musteri.soyad].filter(Boolean).join(" ")
+    : null;
   return {
-    musteri: musteri ? { id: musteri.id, ad: musteri.ad, telefon: musteri.telefon } : null,
-    arac: { id: arac.id, plaka: arac.plaka, marka: arac.marka },
+    musteri: musteri
+      ? { id: musteri.id, ad: musteriAd || musteri.ad, telefon: musteri.telefon }
+      : null,
+    arac: { id: arac.id, plaka: arac.plaka, marka: arac.marka, model: arac.model },
+    aktifIs: aktifIs
+      ? {
+          id: aktifIs.id,
+          baslik: aktifIs.baslik,
+          asama: asamaEtiketi(aktifIs.asama),
+        }
+      : null,
   };
 }
 
 export async function fotoSil(isId: string, fotoId: string) {
-  await aktifIsletmeId();
+  const isletmeId = await aktifIsletmeId();
+  const is = await isTenantDogrula(isId, isletmeId);
+  if (!is) return { hata: "İş bulunamadı." };
 
-  const foto = await db.orm.public.IsFoto.where({ id: fotoId }).first();
+  const foto = await db.orm.public.IsFoto.where({ id: fotoId, isId }).first();
   if (!foto) return { hata: "Fotoğraf bulunamadı." };
 
   if ((foto.tip || "FOTO") === "FATURA") {
@@ -344,25 +588,29 @@ export async function aktifRolGetir() {
   return uyelik.rol as string;
 }
 
+export async function aktifYetkiVePlanGetir() {
+  const { aktifUyelik } = await import("@/lib/tenant");
+  const { isletmeId, uyelik } = await aktifUyelik();
+  const isletme = await db.orm.public.Isletme.where({ id: isletmeId }).first();
+  const planOzellik = planBilgisi(isletme?.plan, isletme?.planBitisTarihi);
+  return {
+    rol: uyelik.rol as string,
+    faturaYukleme: planOzellik.faturaYukleme,
+  };
+}
+
 export async function plakaOcr(formData: FormData) {
   const isletmeId = await aktifIsletmeId();
 
   const isletme = await db.orm.public.Isletme.where({ id: isletmeId }).first();
-  const plan = isletme?.plan || "FREE";
+  const plan = planBilgisi(isletme?.plan, isletme?.planBitisTarihi).kod;
 
   const file = formData.get("foto") as File | null;
   if (!file || file.size === 0) return { hata: "Dosya seçilmedi." };
   if (!file.type.startsWith("image/")) return { hata: "Sadece resim dosyaları yüklenebilir." };
 
-  if (plan === "FREE") {
-    const bugun = new Date();
-    bugun.setHours(0, 0, 0, 0);
-    const kullanimlar = await db.orm.public.OcrKullanim.where({ isletmeId }).all();
-    const bugunKullanim = kullanimlar.filter((k) => new Date(k.tarih) >= bugun).length;
-    if (bugunKullanim >= 3) {
-      return { hata: "Günlük ücretsiz OCR limiti (3) doldu. Premium'a geçin." };
-    }
-  }
+  const limitHata = await ocrLimitKontrol(isletmeId, plan);
+  if (limitHata) return { hata: limitHata };
 
   const inputBuffer = Buffer.from(await file.arrayBuffer());
   const resized = await (await import("sharp")).default(inputBuffer)
@@ -371,10 +619,132 @@ export async function plakaOcr(formData: FormData) {
     .toBuffer();
 
   try {
-    const plaka = await plakaExtract(resized, "image/jpeg");
+    const sonuc = await aracBilgiExtract(resized, "image/jpeg");
     await db.orm.public.OcrKullanim.create({ isletmeId, sayi: 1 });
-    return { plaka };
+    return sonuc;
   } catch (error) {
     return { hata: String(error) };
   }
+}
+
+export async function odemeEkle(isId: string, formData: FormData) {
+  await yetkiKontrol("CALISAN");
+  const isletmeId = await aktifIsletmeId();
+
+  const is = await isTenantDogrula(isId, isletmeId);
+  if (!is || !is.musteriId) return { hata: "İş veya müşteri bulunamadı." };
+
+  const tutarRaw = String(formData.get("tutar") || "").trim();
+  const notlar = String(formData.get("notlar") || "").trim();
+  const tarihRaw = String(formData.get("tarih") || "").trim();
+  const tutar = Number(tutarRaw);
+  if (!tutar || tutar <= 0) return { hata: "Geçerli bir tutar girin." };
+
+  const odemeTarihi = tarihRaw ? new Date(`${tarihRaw}T12:00:00`) : new Date();
+
+  await db.orm.public.Odeme.create({
+    isletmeId,
+    musteriId: is.musteriId,
+    isId,
+    tutar,
+    tarih: Number.isNaN(odemeTarihi.getTime()) ? new Date() : odemeTarihi,
+    notlar: notlar || null,
+  });
+
+  const odemeler = await db.orm.public.Odeme.where({ isId }).all();
+  const odenen = odemeler.reduce((toplam, odeme) => toplam + odeme.tutar, 0);
+  const isToplam = is.gercekTutar ?? is.tahminiTutar ?? 0;
+  const kapandi = isToplam > 0 && odenen >= isToplam;
+
+  await bildirimOlustur({
+    isletmeId,
+    tip: kapandi ? "BASARI" : "BILGI",
+    baslik: kapandi ? "Borç kapandı" : "Ödeme alındı",
+    mesaj: `${is.baslik} için ${tutar.toLocaleString("tr-TR")} ₺ ödeme kaydedildi.${
+      kapandi ? " Kalan bakiye sıfırlandı." : ""
+    }`,
+    link: "/isler",
+  });
+
+  const { session, impersonatorId } = await aktifUyelik();
+  await logYaz({
+    isletmeId,
+    userId: session.user.id ?? null,
+    impersonatorId,
+    eylem: "ODEME_EKLENDI",
+    hedefTip: "IS",
+    hedefId: isId,
+    detay: { baslik: is.baslik, tutar },
+  });
+
+  revalidatePath("/isler");
+  revalidatePath("/borc-defteri");
+  revalidatePath("/musteriler");
+  return null;
+}
+
+export async function isToplamGuncelle(isId: string, formData: FormData) {
+  await yetkiKontrol("CALISAN");
+  const isletmeId = await aktifIsletmeId();
+  const is = await isTenantDogrula(isId, isletmeId);
+  if (!is) return { hata: "İş bulunamadı." };
+  const tutarRaw = String(formData.get("toplam") || "").trim();
+  const tutar = tutarRaw ? Number(tutarRaw) : null;
+  await db.orm.public.Is.where({ id: isId }).update({ gercekTutar: tutar });
+  revalidatePath("/isler");
+  revalidatePath("/borc-defteri");
+  revalidatePath("/dashboard");
+  return null;
+}
+
+export async function odemeSil(odemeId: string) {
+  await yetkiKontrol("CALISAN");
+  const isletmeId = await aktifIsletmeId();
+  const odeme = await db.orm.public.Odeme.where({ id: odemeId, isletmeId }).first();
+  if (!odeme) return { hata: "Ödeme bulunamadı." };
+  await db.orm.public.Odeme.where({ id: odemeId }).delete();
+  const { session, impersonatorId } = await aktifUyelik();
+  await logYaz({
+    isletmeId,
+    userId: session.user.id ?? null,
+    impersonatorId,
+    eylem: "ODEME_SILINDI",
+    hedefTip: "ODEME",
+    hedefId: odemeId,
+    detay: { isId: odeme.isId, tutar: odeme.tutar },
+  });
+
+  revalidatePath("/isler");
+  revalidatePath("/borc-defteri");
+  revalidatePath("/musteriler");
+  return null;
+}
+
+export async function hatirlatmaTamamla(
+  tip: "BAKIM" | "MUAYENE",
+  kayitId: string
+) {
+  await yetkiKontrol("CALISAN");
+  const isletmeId = await aktifIsletmeId();
+
+  if (tip === "BAKIM") {
+    const is = await isTenantDogrula(kayitId, isletmeId);
+    if (!is) return { hata: "İş bulunamadı." };
+    await db.orm.public.Is.where({ id: kayitId }).update({
+      bakimHatirlatmaGonderildiAt: new Date(),
+    });
+  } else {
+    const musteriler = await db.orm.public.Musteri.where({ isletmeId }).all();
+    const musteriIds = new Set(musteriler.map((m) => m.id));
+    const arac = await db.orm.public.Arac.where({ id: kayitId }).first();
+    if (!arac || !musteriIds.has(arac.musteriId)) {
+      return { hata: "Araç bulunamadı." };
+    }
+    await db.orm.public.Arac.where({ id: kayitId }).update({
+      muayeneHatirlatmaGonderildiAt: new Date(),
+    });
+  }
+
+  revalidatePath("/dashboard");
+  return null;
 }

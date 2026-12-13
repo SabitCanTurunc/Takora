@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   Dialog,
   DialogContent,
@@ -12,9 +13,11 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TelefonInput } from "@/components/ui/telefon-input";
 import { Textarea } from "@/components/ui/textarea";
 import { musteriEkle } from "@/app/(app)/musteriler/actions";
 import { UserPlus } from "lucide-react";
+import { useToast } from "@/components/ui/toast";
 
 interface Props {
   trigger?: React.ReactNode;
@@ -22,6 +25,8 @@ interface Props {
 }
 
 export function YeniMusteriDialog({ trigger, onSuccess }: Props) {
+  const router = useRouter();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [hata, setHata] = useState<string | null>(null);
@@ -45,14 +50,21 @@ export function YeniMusteriDialog({ trigger, onSuccess }: Props) {
       const sonuc = await musteriEkle(fd);
       if (sonuc?.hata) {
         setHata(sonuc.hata);
+        toast({ baslik: "Müşteri eklenemedi", aciklama: sonuc.hata, varyant: "hata" });
         return;
       }
+      toast({
+        baslik: "Müşteri eklendi",
+        aciklama: `${adSoyad.trim()} kayıtlara eklendi.`,
+        varyant: "basari",
+      });
       setAdSoyad("");
       setTelefon("");
       setEmail("");
       setNotlar("");
       setHata(null);
       setOpen(false);
+      router.refresh();
       onSuccess?.();
     });
   }
@@ -81,11 +93,10 @@ export function YeniMusteriDialog({ trigger, onSuccess }: Props) {
             onChange={(e) => setAdSoyad(e.target.value)}
             required
           />
-          <Input
+          <TelefonInput
             label="Telefon Numarası *"
-            placeholder="0532 987 65 43"
             value={telefon}
-            onChange={(e) => setTelefon(e.target.value)}
+            onValueChange={setTelefon}
             required
           />
           <Input

@@ -1,4 +1,4 @@
-const CACHE_NAME = "takora-v3";
+const CACHE_NAME = "takora-v4";
 const PRECACHE = ["/", "/manifest.json", "/favicon.ico"];
 
 self.addEventListener("install", (event) => {

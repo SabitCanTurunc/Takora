@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TelefonInput } from "@/components/ui/telefon-input";
 import { randevuEkle } from "@/app/(app)/randevular/actions";
 import { CalendarClock } from "lucide-react";
 
@@ -21,6 +23,7 @@ interface Props {
 }
 
 export function YeniRandevuDialog({ trigger, onSuccess }: Props) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [hata, setHata] = useState<string | null>(null);
@@ -30,6 +33,7 @@ export function YeniRandevuDialog({ trigger, onSuccess }: Props) {
   const [telefon, setTelefon] = useState("");
   const [tarih, setTarih] = useState(new Date().toISOString().split("T")[0]);
   const [saat, setSaat] = useState("10:00");
+  const [durum, setDurum] = useState("ONAYLANDI");
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,6 +45,7 @@ export function YeniRandevuDialog({ trigger, onSuccess }: Props) {
     fd.set("telefon", telefon.trim());
     fd.set("tarih", tarih);
     fd.set("saat", saat);
+    fd.set("durum", durum);
 
     startTransition(async () => {
       const sonuc = await randevuEkle(fd);
@@ -53,6 +58,7 @@ export function YeniRandevuDialog({ trigger, onSuccess }: Props) {
       setTelefon("");
       setHata(null);
       setOpen(false);
+      router.refresh();
       onSuccess?.();
     });
   }
@@ -90,11 +96,10 @@ export function YeniRandevuDialog({ trigger, onSuccess }: Props) {
               onChange={(e) => setMusteri(e.target.value)}
               required
             />
-            <Input
+            <TelefonInput
               label="Telefon Numarası *"
-              placeholder="0532 999 88 77"
               value={telefon}
-              onChange={(e) => setTelefon(e.target.value)}
+              onValueChange={setTelefon}
               required
             />
           </div>
@@ -114,6 +119,20 @@ export function YeniRandevuDialog({ trigger, onSuccess }: Props) {
               onChange={(e) => setSaat(e.target.value)}
               required
             />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+              Başlangıç Durumu
+            </label>
+            <select
+              className="flex h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-hidden focus:ring-2 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
+              value={durum}
+              onChange={(e) => setDurum(e.target.value)}
+            >
+              <option value="ONAYLANDI">Onaylandı</option>
+              <option value="BEKLIYOR">Bekliyor</option>
+            </select>
           </div>
 
           {hata && (

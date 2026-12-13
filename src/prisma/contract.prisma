@@ -7,14 +7,27 @@ model User {
   email         String    @unique
   emailVerified DateTime?
   passwordHash  String?
-  name          String?
-  image         String?
-  createdAt     DateTime  @default(now()) @onCreate(now())
+  name                String?
+  telefon             String?
+  sehir               String?
+  adres               String?
+  image               String?
+  hesapTipi           HesapTipi @default(ATOLYE)
+  silinmeTalepTarihi  DateTime?
+  kaliciSilinmeTarihi DateTime?
+  createdAt           DateTime  @default(now()) @onCreate(now())
   updatedAt     temporal.UpdatedAt
 
   accounts      Account[]
   sessions      Session[]
   uyeler        IsletmeUye[]
+  auditLoglar   AuditLog[] @relation("AuditLogUser")
+  adminAuditLoglar AuditLog[] @relation("AuditLogImpersonator")
+}
+
+enum HesapTipi {
+  ATOLYE
+  ARAC_SAHIBI
 }
 
 model Account {
@@ -61,18 +74,25 @@ model Isletme {
   sektor      String   @default("oto-servis")
   telefon     String?
   adres       String?
-  logoUrl     String?
-  plan        String   @default("FREE")
-  aktif       Boolean  @default(true)
+  logoUrl             String?
+  plan                String    @default("FREE")
+  planTipiDetay       String?
+  planBaslangicTarihi DateTime?
+  planBitisTarihi     DateTime?
+  aktif               Boolean   @default(true)
   createdAt   DateTime @default(now()) @onCreate(now())
   updatedAt   temporal.UpdatedAt
 
   uyeler      IsletmeUye[]
   musteriler  Musteri[]
+  araclar     Arac[]
   isler       Is[]
   randevular  Randevu[]
   whatsappMesajlar WhatsappMesaj[]
   ocrKullanimlar OcrKullanim[]
+  odemeler    Odeme[]
+  bildirimler Bildirim[]
+  auditLoglar AuditLog[]
 }
 
 model IsletmeUye {
@@ -111,23 +131,32 @@ model Musteri {
   isletme     Isletme  @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
   araclar     Arac[]
   isler       Is[]
+  odemeler    Odeme[]
+  randevular  Randevu[]
 }
 
 model Arac {
   id          String   @id @onCreate(cuid(2))
+  isletmeId   String?
   musteriId   String
   plaka       String?
+  plakaNormalize String?
   marka       String?
   model       String?
   yil         Int?
   renk        String?
-  km          Int?
-  notlar      String?
-  createdAt   DateTime @default(now()) @onCreate(now())
+  km              Int?
+  notlar          String?
+  muayeneTarihi   DateTime?
+  muayeneHatirlatmaGonderildiAt DateTime?
+  createdAt       DateTime @default(now()) @onCreate(now())
   updatedAt   temporal.UpdatedAt
 
+  isletme     Isletme? @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
   musteri     Musteri  @relation(fields: [musteriId], references: [id], onDelete: Cascade)
   isler       Is[]
+
+  @@index([plakaNormalize])
 }
 
 // ─── İş Kaydı ────────────────────────────────────────────────────────────────
@@ -148,6 +177,8 @@ model Is {
   takipTokenExpiresAt DateTime?
   odemeDurumu     OdemeDurumu @default(ODENMEDI)
   teslimTarihi    DateTime?
+  sonrakiBakimTarihi DateTime?
+  bakimHatirlatmaGonderildiAt DateTime?
   createdAt       DateTime  @default(now()) @onCreate(now())
   updatedAt       temporal.UpdatedAt
 
@@ -156,6 +187,7 @@ model Is {
   arac            Arac?     @relation(fields: [aracId], references: [id])
   notlar          IsNot[]
   fotolar         IsFoto[]
+  odemeler        Odeme[]
 }
 
 enum IsAsama {
@@ -189,6 +221,36 @@ model IsFoto {
   createdAt DateTime @default(now()) @onCreate(now())
 
   is        Is       @relation(fields: [isId], references: [id], onDelete: Cascade)
+}
+
+model Odeme {
+  id         String   @id @onCreate(cuid(2))
+  isletmeId  String
+  musteriId  String
+  isId       String?
+  tutar      Float
+  tarih      DateTime @default(now()) @onCreate(now())
+  notlar     String?
+  createdAt  DateTime @default(now()) @onCreate(now())
+
+  isletme    Isletme  @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  musteri    Musteri  @relation(fields: [musteriId], references: [id], onDelete: Cascade)
+  is         Is?      @relation(fields: [isId], references: [id], onDelete: SetNull)
+}
+
+model Bildirim {
+  id         String   @id @onCreate(cuid(2))
+  isletmeId  String
+  tip        String   @default("BILGI")
+  baslik     String
+  mesaj      String
+  link       String?
+  okundu     Boolean  @default(false)
+  createdAt  DateTime @default(now()) @onCreate(now())
+
+  isletme    Isletme  @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+
+  @@index([isletmeId])
 }
 
 model OcrKullanim {
@@ -228,6 +290,7 @@ model Randevu {
   updatedAt   temporal.UpdatedAt
 
   isletme     Isletme       @relation(fields: [isletmeId], references: [id], onDelete: Cascade)
+  musteri     Musteri?      @relation(fields: [musteriId], references: [id], onDelete: SetNull)
 }
 
 enum RandevuDurum {
@@ -235,4 +298,26 @@ enum RandevuDurum {
   ONAYLANDI
   IPTAL
   TAMAMLANDI
+}
+
+// ─── Denetim Logları ─────────────────────────────────────────────────────────
+
+model AuditLog {
+  id             String   @id @onCreate(cuid(2))
+  isletmeId      String?
+  userId         String?
+  impersonatorId String?
+  eylem          String
+  hedefTip       String
+  hedefId        String?
+  detay          String?
+  createdAt      DateTime @default(now()) @onCreate(now())
+
+  isletme        Isletme? @relation(fields: [isletmeId], references: [id], onDelete: SetNull)
+  user           User?    @relation("AuditLogUser", fields: [userId], references: [id], onDelete: SetNull)
+  impersonator   User?    @relation("AuditLogImpersonator", fields: [impersonatorId], references: [id], onDelete: SetNull)
+
+  @@index([isletmeId])
+  @@index([userId])
+  @@index([createdAt])
 }

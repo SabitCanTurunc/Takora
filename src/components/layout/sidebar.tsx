@@ -9,11 +9,18 @@ import {
   Car,
   CalendarClock,
   Settings,
+  Wallet,
+  Crown,
+  Search,
+  ShieldAlert,
   X,
   Menu,
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { TakoraLogo } from "./takora-logo";
+
+export { TakoraLogo };
 
 const navItems = [
   { href: "/dashboard", label: "Genel Bakış", icon: LayoutDashboard },
@@ -21,6 +28,9 @@ const navItems = [
   { href: "/musteriler", label: "Müşteriler", icon: Users },
   { href: "/araclar", label: "Araçlar", icon: Car },
   { href: "/randevular", label: "Randevular", icon: CalendarClock },
+  { href: "/borc-defteri", label: "Borç Defteri", icon: Wallet },
+  { href: "/garaj", label: "Plaka Sorgula", icon: Search },
+  { href: "/planlar", label: "Planlar", icon: Crown },
   { href: "/ayarlar", label: "Ayarlar", icon: Settings },
 ];
 
@@ -54,15 +64,15 @@ function NavLink({
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
   return (
     <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 h-full">
-      <SidebarContent />
+      <SidebarContent isAdmin={isAdmin} />
     </aside>
   );
 }
 
-export function MobileSidebar() {
+export function MobileSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -99,6 +109,14 @@ export function MobileSidebar() {
                   onClick={() => setOpen(false)}
                 />
               ))}
+              {isAdmin && (
+                <NavLink
+                  href="/admin"
+                  label="Süper Admin"
+                  icon={ShieldAlert}
+                  onClick={() => setOpen(false)}
+                />
+              )}
             </div>
           </div>
         </div>
@@ -107,7 +125,7 @@ export function MobileSidebar() {
   );
 }
 
-function SidebarContent() {
+function SidebarContent({ isAdmin = false }: { isAdmin?: boolean }) {
   return (
     <>
       <div className="p-4 border-b border-zinc-200 dark:border-zinc-800">
@@ -117,20 +135,10 @@ function SidebarContent() {
         {navItems.map((item) => (
           <NavLink key={item.href} {...item} />
         ))}
+        {isAdmin && (
+          <NavLink href="/admin" label="Süper Admin" icon={ShieldAlert} />
+        )}
       </nav>
     </>
-  );
-}
-
-export function TakoraLogo() {
-  return (
-    <Link href="/dashboard" className="flex items-center gap-2">
-      <div className="h-8 w-8 rounded-lg bg-zinc-900 dark:bg-white flex items-center justify-center">
-        <span className="text-white dark:text-zinc-900 text-sm font-bold">T</span>
-      </div>
-      <span className="text-base font-semibold text-zinc-900 dark:text-white">
-        Takora
-      </span>
-    </Link>
   );
 }

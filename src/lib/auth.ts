@@ -1,11 +1,14 @@
+import { cache } from "react";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 
 import { db } from "@/prisma/db";
+import { logYaz } from "@/lib/audit";
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+const { handlers, auth: rawAuth, signIn, signOut } = NextAuth({
+  trustHost: true,
   session: { strategy: "jwt" },
   pages: {
     signIn: "/giris",
@@ -33,6 +36,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }).first();
 
         if (!user || !user.passwordHash) return null;
+        if (user.silinmeTalepTarihi) return null;
 
         const valid = await bcrypt.compare(
           parsed.data.password,
@@ -42,13 +46,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const uyelik = await db.orm.public.IsletmeUye.where({
           userId: user.id,
+          aktif: true,
         }).first();
+
+        await logYaz({
+          isletmeId: uyelik?.isletmeId ?? null,
+          userId: user.id,
+          eylem: "GIRIS_BASARILI",
+          hedefTip: "USER",
+          hedefId: user.id,
+          detay: { email: user.email, hesapTipi: user.hesapTipi },
+        });
 
         return {
           id: user.id,
           email: user.email,
           name: user.name,
           isletmeId: uyelik?.isletmeId,
+          hesapTipi: user.hesapTipi,
         };
       },
     }),
@@ -60,6 +75,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.name = user.name;
         token.email = user.email;
         token.isletmeId = user.isletmeId;
+        token.hesapTipi = user.hesapTipi;
       }
       return token;
     },
@@ -76,7 +92,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (token.isletmeId) {
         session.user.isletmeId = token.isletmeId as string;
       }
+      if (token.hesapTipi) {
+        session.user.hesapTipi = token.hesapTipi;
+      }
       return session;
     },
   },
 });
+
+export { handlers, signIn, signOut };
+export const auth = cache(rawAuth);

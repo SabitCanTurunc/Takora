@@ -23,9 +23,9 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'98cc4781028915b9235017228ce1b9860ea10ef5bb4eb89092a861a470622004'>;
+  StorageHashBase<'74cfa894a51251c51dae5c966313f35cd609f45b511f6048e5a0533af86e5caf'>;
 export type ExecutionHash =
-  ExecutionHashBase<'eac86adc394d943406fe1b7128e3aa613464ded5c8631699ca3cc7bdb1adb38b'>;
+  ExecutionHashBase<'e0078754eb4f40b90a83f9337ff36f68382e25c5210c9d67dc41f5172a4851d6'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -300,6 +300,12 @@ type FieldTypeOverrides = {
           readonly input: 'BEKLIYOR' | 'ONAYLANDI' | 'IPTAL' | 'TAMAMLANDI';
         };
       };
+      readonly User: {
+        readonly hesapTipi: {
+          readonly output: 'ATOLYE' | 'ARAC_SAHIBI';
+          readonly input: 'ATOLYE' | 'ARAC_SAHIBI';
+        };
+      };
     };
   };
 };
@@ -343,6 +349,12 @@ type ColumnTypeOverrides = {
         readonly input: 'BEKLIYOR' | 'ONAYLANDI' | 'IPTAL' | 'TAMAMLANDI';
       };
     };
+    readonly User: {
+      readonly hesapTipi: {
+        readonly output: 'ATOLYE' | 'ARAC_SAHIBI';
+        readonly input: 'ATOLYE' | 'ARAC_SAHIBI';
+      };
+    };
   };
 };
 export type StorageColumnTypes = ColumnTypesFromStorage<
@@ -380,23 +392,56 @@ export namespace Models {
   export type public_Arac = {
     createdAt: FieldOutputTypes['public']['Arac']['createdAt'];
     id: FieldOutputTypes['public']['Arac']['id'];
+    isletmeId: FieldOutputTypes['public']['Arac']['isletmeId'];
     km: FieldOutputTypes['public']['Arac']['km'];
     marka: FieldOutputTypes['public']['Arac']['marka'];
     model: FieldOutputTypes['public']['Arac']['model'];
+    muayeneHatirlatmaGonderildiAt: FieldOutputTypes['public']['Arac']['muayeneHatirlatmaGonderildiAt'];
+    muayeneTarihi: FieldOutputTypes['public']['Arac']['muayeneTarihi'];
     musteriId: FieldOutputTypes['public']['Arac']['musteriId'];
     notlar: FieldOutputTypes['public']['Arac']['notlar'];
     plaka: FieldOutputTypes['public']['Arac']['plaka'];
+    plakaNormalize: FieldOutputTypes['public']['Arac']['plakaNormalize'];
     renk: FieldOutputTypes['public']['Arac']['renk'];
     updatedAt: FieldOutputTypes['public']['Arac']['updatedAt'];
     yil: FieldOutputTypes['public']['Arac']['yil'];
     isler: public_Is[];
+    isletme: public_Isletme | null;
     musteri: public_Musteri;
-    readonly [RelationKeys]?: 'isler' | 'musteri';
+    readonly [RelationKeys]?: 'isler' | 'isletme' | 'musteri';
+  };
+  export type public_AuditLog = {
+    createdAt: FieldOutputTypes['public']['AuditLog']['createdAt'];
+    detay: FieldOutputTypes['public']['AuditLog']['detay'];
+    eylem: FieldOutputTypes['public']['AuditLog']['eylem'];
+    hedefId: FieldOutputTypes['public']['AuditLog']['hedefId'];
+    hedefTip: FieldOutputTypes['public']['AuditLog']['hedefTip'];
+    id: FieldOutputTypes['public']['AuditLog']['id'];
+    impersonatorId: FieldOutputTypes['public']['AuditLog']['impersonatorId'];
+    isletmeId: FieldOutputTypes['public']['AuditLog']['isletmeId'];
+    userId: FieldOutputTypes['public']['AuditLog']['userId'];
+    impersonator: public_User | null;
+    isletme: public_Isletme | null;
+    user: public_User | null;
+    readonly [RelationKeys]?: 'impersonator' | 'isletme' | 'user';
+  };
+  export type public_Bildirim = {
+    baslik: FieldOutputTypes['public']['Bildirim']['baslik'];
+    createdAt: FieldOutputTypes['public']['Bildirim']['createdAt'];
+    id: FieldOutputTypes['public']['Bildirim']['id'];
+    isletmeId: FieldOutputTypes['public']['Bildirim']['isletmeId'];
+    link: FieldOutputTypes['public']['Bildirim']['link'];
+    mesaj: FieldOutputTypes['public']['Bildirim']['mesaj'];
+    okundu: FieldOutputTypes['public']['Bildirim']['okundu'];
+    tip: FieldOutputTypes['public']['Bildirim']['tip'];
+    isletme: public_Isletme;
+    readonly [RelationKeys]?: 'isletme';
   };
   export type public_Is = {
     aciklama: FieldOutputTypes['public']['Is']['aciklama'];
     aracId: FieldOutputTypes['public']['Is']['aracId'];
     asama: FieldOutputTypes['public']['Is']['asama'];
+    bakimHatirlatmaGonderildiAt: FieldOutputTypes['public']['Is']['bakimHatirlatmaGonderildiAt'];
     baslik: FieldOutputTypes['public']['Is']['baslik'];
     createdAt: FieldOutputTypes['public']['Is']['createdAt'];
     gercekTutar: FieldOutputTypes['public']['Is']['gercekTutar'];
@@ -406,6 +451,7 @@ export namespace Models {
     musteriId: FieldOutputTypes['public']['Is']['musteriId'];
     odemeDurumu: FieldOutputTypes['public']['Is']['odemeDurumu'];
     oncelik: FieldOutputTypes['public']['Is']['oncelik'];
+    sonrakiBakimTarihi: FieldOutputTypes['public']['Is']['sonrakiBakimTarihi'];
     tahminiTutar: FieldOutputTypes['public']['Is']['tahminiTutar'];
     takipToken: FieldOutputTypes['public']['Is']['takipToken'];
     takipTokenExpiresAt: FieldOutputTypes['public']['Is']['takipTokenExpiresAt'];
@@ -416,7 +462,8 @@ export namespace Models {
     isletme: public_Isletme;
     musteri: public_Musteri | null;
     notlar: public_IsNot[];
-    readonly [RelationKeys]?: 'arac' | 'fotolar' | 'isletme' | 'musteri' | 'notlar';
+    odemeler: public_Odeme[];
+    readonly [RelationKeys]?: 'arac' | 'fotolar' | 'isletme' | 'musteri' | 'notlar' | 'odemeler';
   };
   export type public_IsFoto = {
     createdAt: FieldOutputTypes['public']['IsFoto']['createdAt'];
@@ -443,18 +490,34 @@ export namespace Models {
     id: FieldOutputTypes['public']['Isletme']['id'];
     logoUrl: FieldOutputTypes['public']['Isletme']['logoUrl'];
     plan: FieldOutputTypes['public']['Isletme']['plan'];
+    planBaslangicTarihi: FieldOutputTypes['public']['Isletme']['planBaslangicTarihi'];
+    planBitisTarihi: FieldOutputTypes['public']['Isletme']['planBitisTarihi'];
+    planTipiDetay: FieldOutputTypes['public']['Isletme']['planTipiDetay'];
     sektor: FieldOutputTypes['public']['Isletme']['sektor'];
     slug: FieldOutputTypes['public']['Isletme']['slug'];
     telefon: FieldOutputTypes['public']['Isletme']['telefon'];
     updatedAt: FieldOutputTypes['public']['Isletme']['updatedAt'];
+    araclar: public_Arac[];
+    auditLoglar: public_AuditLog[];
+    bildirimler: public_Bildirim[];
     isler: public_Is[];
     musteriler: public_Musteri[];
     ocrKullanimlar: public_OcrKullanim[];
+    odemeler: public_Odeme[];
     randevular: public_Randevu[];
     uyeler: public_IsletmeUye[];
     whatsappMesajlar: public_WhatsappMesaj[];
     readonly [RelationKeys]?:
-      'isler' | 'musteriler' | 'ocrKullanimlar' | 'randevular' | 'uyeler' | 'whatsappMesajlar';
+      | 'araclar'
+      | 'auditLoglar'
+      | 'bildirimler'
+      | 'isler'
+      | 'musteriler'
+      | 'ocrKullanimlar'
+      | 'odemeler'
+      | 'randevular'
+      | 'uyeler'
+      | 'whatsappMesajlar';
   };
   export type public_IsletmeUye = {
     aktif: FieldOutputTypes['public']['IsletmeUye']['aktif'];
@@ -480,7 +543,9 @@ export namespace Models {
     araclar: public_Arac[];
     isler: public_Is[];
     isletme: public_Isletme;
-    readonly [RelationKeys]?: 'araclar' | 'isler' | 'isletme';
+    odemeler: public_Odeme[];
+    randevular: public_Randevu[];
+    readonly [RelationKeys]?: 'araclar' | 'isler' | 'isletme' | 'odemeler' | 'randevular';
   };
   export type public_OcrKullanim = {
     id: FieldOutputTypes['public']['OcrKullanim']['id'];
@@ -489,6 +554,20 @@ export namespace Models {
     tarih: FieldOutputTypes['public']['OcrKullanim']['tarih'];
     isletme: public_Isletme;
     readonly [RelationKeys]?: 'isletme';
+  };
+  export type public_Odeme = {
+    createdAt: FieldOutputTypes['public']['Odeme']['createdAt'];
+    id: FieldOutputTypes['public']['Odeme']['id'];
+    isId: FieldOutputTypes['public']['Odeme']['isId'];
+    isletmeId: FieldOutputTypes['public']['Odeme']['isletmeId'];
+    musteriId: FieldOutputTypes['public']['Odeme']['musteriId'];
+    notlar: FieldOutputTypes['public']['Odeme']['notlar'];
+    tarih: FieldOutputTypes['public']['Odeme']['tarih'];
+    tutar: FieldOutputTypes['public']['Odeme']['tutar'];
+    is: public_Is | null;
+    isletme: public_Isletme;
+    musteri: public_Musteri;
+    readonly [RelationKeys]?: 'is' | 'isletme' | 'musteri';
   };
   export type public_Randevu = {
     baslik: FieldOutputTypes['public']['Randevu']['baslik'];
@@ -502,7 +581,8 @@ export namespace Models {
     tarih: FieldOutputTypes['public']['Randevu']['tarih'];
     updatedAt: FieldOutputTypes['public']['Randevu']['updatedAt'];
     isletme: public_Isletme;
-    readonly [RelationKeys]?: 'isletme';
+    musteri: public_Musteri | null;
+    readonly [RelationKeys]?: 'isletme' | 'musteri';
   };
   export type public_Session = {
     expires: FieldOutputTypes['public']['Session']['expires'];
@@ -513,18 +593,27 @@ export namespace Models {
     readonly [RelationKeys]?: 'user';
   };
   export type public_User = {
+    adres: FieldOutputTypes['public']['User']['adres'];
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
     emailVerified: FieldOutputTypes['public']['User']['emailVerified'];
+    hesapTipi: FieldOutputTypes['public']['User']['hesapTipi'];
     id: FieldOutputTypes['public']['User']['id'];
     image: FieldOutputTypes['public']['User']['image'];
+    kaliciSilinmeTarihi: FieldOutputTypes['public']['User']['kaliciSilinmeTarihi'];
     name: FieldOutputTypes['public']['User']['name'];
     passwordHash: FieldOutputTypes['public']['User']['passwordHash'];
+    sehir: FieldOutputTypes['public']['User']['sehir'];
+    silinmeTalepTarihi: FieldOutputTypes['public']['User']['silinmeTalepTarihi'];
+    telefon: FieldOutputTypes['public']['User']['telefon'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     accounts: public_Account[];
+    adminAuditLoglar: public_AuditLog[];
+    auditLoglar: public_AuditLog[];
     sessions: public_Session[];
     uyeler: public_IsletmeUye[];
-    readonly [RelationKeys]?: 'accounts' | 'sessions' | 'uyeler';
+    readonly [RelationKeys]?:
+      'accounts' | 'adminAuditLoglar' | 'auditLoglar' | 'sessions' | 'uyeler';
   };
   export type public_VerificationToken = {
     expires: FieldOutputTypes['public']['VerificationToken']['expires'];
@@ -550,6 +639,8 @@ export declare const models: {
   public: {
     Account: Models.public_Account;
     Arac: Models.public_Arac;
+    AuditLog: Models.public_AuditLog;
+    Bildirim: Models.public_Bildirim;
     Is: Models.public_Is;
     IsFoto: Models.public_IsFoto;
     IsNot: Models.public_IsNot;
@@ -557,6 +648,7 @@ export declare const models: {
     IsletmeUye: Models.public_IsletmeUye;
     Musteri: Models.public_Musteri;
     OcrKullanim: Models.public_OcrKullanim;
+    Odeme: Models.public_Odeme;
     Randevu: Models.public_Randevu;
     Session: Models.public_Session;
     User: Models.public_User;
@@ -699,6 +791,12 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly isletmeId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly km: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -717,6 +815,20 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly muayeneHatirlatmaGonderildiAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly muayeneTarihi: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly musteriId: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -730,6 +842,12 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly plaka: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly plakaNormalize: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
@@ -759,13 +877,37 @@ type ContractBase = Omit<
               uniques: readonly [];
               indexes: readonly [
                 {
+                  readonly name: 'Arac_isletmeId_idx_bb317cda';
+                  readonly prefix: 'Arac_isletmeId_idx';
+                  readonly columns: readonly ['isletmeId'];
+                  readonly unique: false;
+                },
+                {
                   readonly name: 'Arac_musteriId_idx_ccb72076';
                   readonly prefix: 'Arac_musteriId_idx';
                   readonly columns: readonly ['musteriId'];
                   readonly unique: false;
                 },
+                {
+                  readonly name: 'Arac_plakaNormalize_idx_135b626a';
+                  readonly prefix: 'Arac_plakaNormalize_idx';
+                  readonly columns: readonly ['plakaNormalize'];
+                  readonly unique: false;
+                },
               ];
               foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Arac';
+                    readonly columns: readonly ['isletmeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Isletme';
+                    readonly columns: readonly ['id'];
+                  };
+                },
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -775,6 +917,218 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Musteri';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly AuditLog: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly detay: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly eylem: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly hedefId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly hedefTip: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly impersonatorId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly isletmeId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly userId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'AuditLog_createdAt_idx_9575dbd7';
+                  readonly prefix: 'AuditLog_createdAt_idx';
+                  readonly columns: readonly ['createdAt'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'AuditLog_impersonatorId_idx_1cf5e527';
+                  readonly prefix: 'AuditLog_impersonatorId_idx';
+                  readonly columns: readonly ['impersonatorId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'AuditLog_isletmeId_idx_bb317cda';
+                  readonly prefix: 'AuditLog_isletmeId_idx';
+                  readonly columns: readonly ['isletmeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'AuditLog_userId_idx_a489d58a';
+                  readonly prefix: 'AuditLog_userId_idx';
+                  readonly columns: readonly ['userId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AuditLog';
+                    readonly columns: readonly ['isletmeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Isletme';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AuditLog';
+                    readonly columns: readonly ['userId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'AuditLog';
+                    readonly columns: readonly ['impersonatorId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'User';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly Bildirim: {
+              columns: {
+                readonly baslik: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly isletmeId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly link: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly mesaj: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly okundu: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly tip: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'BILGI'>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Bildirim_isletmeId_idx_bb317cda';
+                  readonly prefix: 'Bildirim_isletmeId_idx';
+                  readonly columns: readonly ['isletmeId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Bildirim';
+                    readonly columns: readonly ['isletmeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Isletme';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -802,6 +1156,13 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/text@1', 'BEKLIYOR'>;
                   };
+                  readonly many: false;
+                };
+                readonly bakimHatirlatmaGonderildiAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly baslik: {
@@ -866,6 +1227,13 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
                   };
+                  readonly many: false;
+                };
+                readonly sonrakiBakimTarihi: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
                 readonly tahminiTutar: {
@@ -1079,6 +1447,26 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/text@1', 'FREE'>;
                   };
+                  readonly many: false;
+                };
+                readonly planBaslangicTarihi: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly planBitisTarihi: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly planTipiDetay: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly sektor: {
@@ -1405,6 +1793,122 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly Odeme: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly isId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly isletmeId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly musteriId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly notlar: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly tarih: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly tutar: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'Odeme_isId_idx_8a056401';
+                  readonly prefix: 'Odeme_isId_idx';
+                  readonly columns: readonly ['isId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Odeme_isletmeId_idx_bb317cda';
+                  readonly prefix: 'Odeme_isletmeId_idx';
+                  readonly columns: readonly ['isletmeId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'Odeme_musteriId_idx_ccb72076';
+                  readonly prefix: 'Odeme_musteriId_idx';
+                  readonly columns: readonly ['musteriId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Odeme';
+                    readonly columns: readonly ['isletmeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Isletme';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Odeme';
+                    readonly columns: readonly ['musteriId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Musteri';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Odeme';
+                    readonly columns: readonly ['isId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Is';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
             readonly Randevu: {
               columns: {
                 readonly baslik: {
@@ -1489,6 +1993,12 @@ type ContractBase = Omit<
                   readonly columns: readonly ['isletmeId'];
                   readonly unique: false;
                 },
+                {
+                  readonly name: 'Randevu_musteriId_idx_ccb72076';
+                  readonly prefix: 'Randevu_musteriId_idx';
+                  readonly columns: readonly ['musteriId'];
+                  readonly unique: false;
+                },
               ];
               foreignKeys: readonly [
                 {
@@ -1500,6 +2010,18 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'Isletme';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Randevu';
+                    readonly columns: readonly ['musteriId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Musteri';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -1560,6 +2082,12 @@ type ContractBase = Omit<
             };
             readonly User: {
               columns: {
+                readonly adres: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -1581,6 +2109,16 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly hesapTipi: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'ATOLYE'>;
+                  };
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1593,6 +2131,13 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly kaliciSilinmeTarihi: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly name: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1600,6 +2145,25 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly passwordHash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly sehir: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly silinmeTalepTarihi: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly telefon: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
@@ -1731,6 +2295,10 @@ type ContractBase = Omit<
             };
           };
           readonly valueSet: {
+            readonly HesapTipi: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['ATOLYE', 'ARAC_SAHIBI'];
+            };
             readonly IsAsama: {
               readonly kind: 'valueSet';
               readonly values: readonly [
@@ -1766,6 +2334,8 @@ type ContractBase = Omit<
   readonly roots: {
     readonly Account: { readonly namespace: 'public' & NamespaceId; readonly model: 'Account' };
     readonly Arac: { readonly namespace: 'public' & NamespaceId; readonly model: 'Arac' };
+    readonly AuditLog: { readonly namespace: 'public' & NamespaceId; readonly model: 'AuditLog' };
+    readonly Bildirim: { readonly namespace: 'public' & NamespaceId; readonly model: 'Bildirim' };
     readonly Is: { readonly namespace: 'public' & NamespaceId; readonly model: 'Is' };
     readonly IsFoto: { readonly namespace: 'public' & NamespaceId; readonly model: 'IsFoto' };
     readonly IsNot: { readonly namespace: 'public' & NamespaceId; readonly model: 'IsNot' };
@@ -1779,6 +2349,7 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'OcrKullanim';
     };
+    readonly Odeme: { readonly namespace: 'public' & NamespaceId; readonly model: 'Odeme' };
     readonly Randevu: { readonly namespace: 'public' & NamespaceId; readonly model: 'Randevu' };
     readonly Session: { readonly namespace: 'public' & NamespaceId; readonly model: 'Session' };
     readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
@@ -1890,6 +2461,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly isletmeId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly km: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -1902,6 +2477,22 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly muayeneHatirlatmaGonderildiAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly muayeneTarihi: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly musteriId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -1911,6 +2502,10 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly plaka: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly plakaNormalize: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -1940,6 +2535,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['aracId'];
                 };
               };
+              readonly isletme: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Isletme';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['isletmeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly musteri: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -1959,15 +2566,180 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
+                readonly isletmeId: { readonly column: 'isletmeId' };
                 readonly km: { readonly column: 'km' };
                 readonly marka: { readonly column: 'marka' };
                 readonly model: { readonly column: 'model' };
+                readonly muayeneHatirlatmaGonderildiAt: {
+                  readonly column: 'muayeneHatirlatmaGonderildiAt';
+                };
+                readonly muayeneTarihi: { readonly column: 'muayeneTarihi' };
                 readonly musteriId: { readonly column: 'musteriId' };
                 readonly notlar: { readonly column: 'notlar' };
                 readonly plaka: { readonly column: 'plaka' };
+                readonly plakaNormalize: { readonly column: 'plakaNormalize' };
                 readonly renk: { readonly column: 'renk' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly yil: { readonly column: 'yil' };
+              };
+            };
+          };
+          readonly AuditLog: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly detay: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly eylem: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly hedefId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly hedefTip: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly impersonatorId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly isletmeId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly impersonator: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['impersonatorId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly isletme: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Isletme';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['isletmeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'AuditLog';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly detay: { readonly column: 'detay' };
+                readonly eylem: { readonly column: 'eylem' };
+                readonly hedefId: { readonly column: 'hedefId' };
+                readonly hedefTip: { readonly column: 'hedefTip' };
+                readonly id: { readonly column: 'id' };
+                readonly impersonatorId: { readonly column: 'impersonatorId' };
+                readonly isletmeId: { readonly column: 'isletmeId' };
+                readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly Bildirim: {
+            readonly fields: {
+              readonly baslik: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly isletmeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly link: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly mesaj: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly okundu: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly tip: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly isletme: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Isletme';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['isletmeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Bildirim';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly baslik: { readonly column: 'baslik' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly isletmeId: { readonly column: 'isletmeId' };
+                readonly link: { readonly column: 'link' };
+                readonly mesaj: { readonly column: 'mesaj' };
+                readonly okundu: { readonly column: 'okundu' };
+                readonly tip: { readonly column: 'tip' };
               };
             };
           };
@@ -1984,6 +2756,14 @@ type ContractBase = Omit<
               readonly asama: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly bakimHatirlatmaGonderildiAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               readonly baslik: {
                 readonly nullable: false;
@@ -2024,6 +2804,14 @@ type ContractBase = Omit<
               readonly oncelik: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly sonrakiBakimTarihi: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               readonly tahminiTutar: {
                 readonly nullable: true;
@@ -2114,6 +2902,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['isId'];
                 };
               };
+              readonly odemeler: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Odeme';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['isId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'Is';
@@ -2122,6 +2921,9 @@ type ContractBase = Omit<
                 readonly aciklama: { readonly column: 'aciklama' };
                 readonly aracId: { readonly column: 'aracId' };
                 readonly asama: { readonly column: 'asama' };
+                readonly bakimHatirlatmaGonderildiAt: {
+                  readonly column: 'bakimHatirlatmaGonderildiAt';
+                };
                 readonly baslik: { readonly column: 'baslik' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly gercekTutar: { readonly column: 'gercekTutar' };
@@ -2131,6 +2933,7 @@ type ContractBase = Omit<
                 readonly musteriId: { readonly column: 'musteriId' };
                 readonly odemeDurumu: { readonly column: 'odemeDurumu' };
                 readonly oncelik: { readonly column: 'oncelik' };
+                readonly sonrakiBakimTarihi: { readonly column: 'sonrakiBakimTarihi' };
                 readonly tahminiTutar: { readonly column: 'tahminiTutar' };
                 readonly takipToken: { readonly column: 'takipToken' };
                 readonly takipTokenExpiresAt: { readonly column: 'takipTokenExpiresAt' };
@@ -2223,6 +3026,26 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly planBaslangicTarihi: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly planBitisTarihi: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly planTipiDetay: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly sektor: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2245,6 +3068,36 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly araclar: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Arac' };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['isletmeId'];
+                };
+              };
+              readonly auditLoglar: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AuditLog';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['isletmeId'];
+                };
+              };
+              readonly bildirimler: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Bildirim';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['isletmeId'];
+                };
+              };
               readonly isler: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Is' };
                 readonly cardinality: '1:N';
@@ -2268,6 +3121,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'OcrKullanim';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['isletmeId'];
+                };
+              };
+              readonly odemeler: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Odeme';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -2320,6 +3184,9 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly logoUrl: { readonly column: 'logoUrl' };
                 readonly plan: { readonly column: 'plan' };
+                readonly planBaslangicTarihi: { readonly column: 'planBaslangicTarihi' };
+                readonly planBitisTarihi: { readonly column: 'planBitisTarihi' };
+                readonly planTipiDetay: { readonly column: 'planTipiDetay' };
                 readonly sektor: { readonly column: 'sektor' };
                 readonly slug: { readonly column: 'slug' };
                 readonly telefon: { readonly column: 'telefon' };
@@ -2515,6 +3382,28 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly odemeler: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Odeme';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['musteriId'];
+                };
+              };
+              readonly randevular: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Randevu';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['musteriId'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'Musteri';
@@ -2577,6 +3466,99 @@ type ContractBase = Omit<
                 readonly isletmeId: { readonly column: 'isletmeId' };
                 readonly sayi: { readonly column: 'sayi' };
                 readonly tarih: { readonly column: 'tarih' };
+              };
+            };
+          };
+          readonly Odeme: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly isId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly isletmeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly musteriId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly notlar: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly tarih: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly tutar: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+            };
+            readonly relations: {
+              readonly is: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Is' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['isId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly isletme: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Isletme';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['isletmeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly musteri: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Musteri';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['musteriId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'Odeme';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly isId: { readonly column: 'isId' };
+                readonly isletmeId: { readonly column: 'isletmeId' };
+                readonly musteriId: { readonly column: 'musteriId' };
+                readonly notlar: { readonly column: 'notlar' };
+                readonly tarih: { readonly column: 'tarih' };
+                readonly tutar: { readonly column: 'tutar' };
               };
             };
           };
@@ -2648,6 +3630,18 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly musteri: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Musteri';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['musteriId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
             };
             readonly storage: {
               readonly table: 'Randevu';
@@ -2713,6 +3707,10 @@ type ContractBase = Omit<
           };
           readonly User: {
             readonly fields: {
+              readonly adres: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -2733,6 +3731,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly hesapTipi: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -2741,11 +3743,35 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly kaliciSilinmeTarihi: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
               readonly name: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly passwordHash: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly sehir: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly silinmeTalepTarihi: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly telefon: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -2763,6 +3789,28 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'Account';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly adminAuditLoglar: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AuditLog';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['impersonatorId'];
+                };
+              };
+              readonly auditLoglar: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AuditLog';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -2797,13 +3845,19 @@ type ContractBase = Omit<
               readonly table: 'User';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly adres: { readonly column: 'adres' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
                 readonly emailVerified: { readonly column: 'emailVerified' };
+                readonly hesapTipi: { readonly column: 'hesapTipi' };
                 readonly id: { readonly column: 'id' };
                 readonly image: { readonly column: 'image' };
+                readonly kaliciSilinmeTarihi: { readonly column: 'kaliciSilinmeTarihi' };
                 readonly name: { readonly column: 'name' };
                 readonly passwordHash: { readonly column: 'passwordHash' };
+                readonly sehir: { readonly column: 'sehir' };
+                readonly silinmeTalepTarihi: { readonly column: 'silinmeTalepTarihi' };
+                readonly telefon: { readonly column: 'telefon' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
@@ -2908,6 +3962,13 @@ type ContractBase = Omit<
           };
         };
         readonly enum: {
+          readonly HesapTipi: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'ATOLYE'; readonly value: 'ATOLYE' },
+              { readonly name: 'ARAC_SAHIBI'; readonly value: 'ARAC_SAHIBI' },
+            ];
+          };
           readonly IsAsama: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -2945,6 +4006,10 @@ type ContractBase = Omit<
           };
         };
         readonly enumMemberTypes?: {
+          readonly HesapTipi: readonly [
+            { readonly name: 'ATOLYE'; readonly value: 'ATOLYE' },
+            { readonly name: 'ARAC_SAHIBI'; readonly value: 'ARAC_SAHIBI' },
+          ];
           readonly IsAsama: readonly [
             { readonly name: 'BEKLIYOR'; readonly value: 'BEKLIYOR' },
             { readonly name: 'DEVAM_EDIYOR'; readonly value: 'DEVAM_EDIYOR' },
@@ -3057,6 +4122,46 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 3 };
           };
           readonly ref: {
+            readonly entry: 'AuditLog';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'cuid2'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'AuditLog';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Bildirim';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'cuid2'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Bildirim';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
             readonly entry: 'Is';
             readonly field: 'createdAt';
             readonly namespace: 'public';
@@ -3237,6 +4342,38 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'OcrKullanim';
+            readonly field: 'tarih';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Odeme';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'cuid2'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'Odeme';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'Odeme';
             readonly field: 'tarih';
             readonly namespace: 'public';
           };

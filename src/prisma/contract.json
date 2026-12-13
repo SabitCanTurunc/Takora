@@ -12,6 +12,14 @@
       "model": "Arac",
       "namespace": "public"
     },
+    "AuditLog": {
+      "model": "AuditLog",
+      "namespace": "public"
+    },
+    "Bildirim": {
+      "model": "Bildirim",
+      "namespace": "public"
+    },
     "Is": {
       "model": "Is",
       "namespace": "public"
@@ -40,6 +48,10 @@
       "model": "OcrKullanim",
       "namespace": "public"
     },
+    "Odeme": {
+      "model": "Odeme",
+      "namespace": "public"
+    },
     "Randevu": {
       "model": "Randevu",
       "namespace": "public"
@@ -65,6 +77,19 @@
     "namespaces": {
       "public": {
         "enum": {
+          "HesapTipi": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "ATOLYE",
+                "value": "ATOLYE"
+              },
+              {
+                "name": "ARAC_SAHIBI",
+                "value": "ARAC_SAHIBI"
+              }
+            ]
+          },
           "IsAsama": {
             "codecId": "pg/text@1",
             "members": [
@@ -314,6 +339,13 @@
                   "kind": "scalar"
                 }
               },
+              "isletmeId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "km": {
                 "nullable": true,
                 "type": {
@@ -335,6 +367,26 @@
                   "kind": "scalar"
                 }
               },
+              "muayeneHatirlatmaGonderildiAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "muayeneTarihi": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "musteriId": {
                 "nullable": false,
                 "type": {
@@ -350,6 +402,13 @@
                 }
               },
               "plaka": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "plakaNormalize": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
@@ -397,6 +456,22 @@
                   "namespace": "public"
                 }
               },
+              "isletme": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "isletmeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Isletme",
+                  "namespace": "public"
+                }
+              },
               "musteri": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -422,6 +497,9 @@
                 "id": {
                   "column": "id"
                 },
+                "isletmeId": {
+                  "column": "isletmeId"
+                },
                 "km": {
                   "column": "km"
                 },
@@ -431,6 +509,12 @@
                 "model": {
                   "column": "model"
                 },
+                "muayeneHatirlatmaGonderildiAt": {
+                  "column": "muayeneHatirlatmaGonderildiAt"
+                },
+                "muayeneTarihi": {
+                  "column": "muayeneTarihi"
+                },
                 "musteriId": {
                   "column": "musteriId"
                 },
@@ -439,6 +523,9 @@
                 },
                 "plaka": {
                   "column": "plaka"
+                },
+                "plakaNormalize": {
+                  "column": "plakaNormalize"
                 },
                 "renk": {
                   "column": "renk"
@@ -452,6 +539,270 @@
               },
               "namespaceId": "public",
               "table": "Arac"
+            }
+          },
+          "AuditLog": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "detay": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "eylem": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "hedefId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "hedefTip": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "impersonatorId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isletmeId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "impersonator": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "impersonatorId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "isletme": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "isletmeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Isletme",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "detay": {
+                  "column": "detay"
+                },
+                "eylem": {
+                  "column": "eylem"
+                },
+                "hedefId": {
+                  "column": "hedefId"
+                },
+                "hedefTip": {
+                  "column": "hedefTip"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "impersonatorId": {
+                  "column": "impersonatorId"
+                },
+                "isletmeId": {
+                  "column": "isletmeId"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "AuditLog"
+            }
+          },
+          "Bildirim": {
+            "fields": {
+              "baslik": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isletmeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "link": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "mesaj": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "okundu": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "tip": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "isletme": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "isletmeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Isletme",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "baslik": {
+                  "column": "baslik"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isletmeId": {
+                  "column": "isletmeId"
+                },
+                "link": {
+                  "column": "link"
+                },
+                "mesaj": {
+                  "column": "mesaj"
+                },
+                "okundu": {
+                  "column": "okundu"
+                },
+                "tip": {
+                  "column": "tip"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Bildirim"
             }
           },
           "Is": {
@@ -481,6 +832,16 @@
                   "entityName": "IsAsama",
                   "namespaceId": "public",
                   "plane": "domain"
+                }
+              },
+              "bakimHatirlatmaGonderildiAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "baslik": {
@@ -553,6 +914,16 @@
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
+                }
+              },
+              "sonrakiBakimTarihi": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "tahminiTutar": {
@@ -678,6 +1049,21 @@
                   "model": "IsNot",
                   "namespace": "public"
                 }
+              },
+              "odemeler": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "isId"
+                  ]
+                },
+                "to": {
+                  "model": "Odeme",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -690,6 +1076,9 @@
                 },
                 "asama": {
                   "column": "asama"
+                },
+                "bakimHatirlatmaGonderildiAt": {
+                  "column": "bakimHatirlatmaGonderildiAt"
                 },
                 "baslik": {
                   "column": "baslik"
@@ -717,6 +1106,9 @@
                 },
                 "oncelik": {
                   "column": "oncelik"
+                },
+                "sonrakiBakimTarihi": {
+                  "column": "sonrakiBakimTarihi"
                 },
                 "tahminiTutar": {
                   "column": "tahminiTutar"
@@ -944,6 +1336,33 @@
                   "kind": "scalar"
                 }
               },
+              "planBaslangicTarihi": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "planBitisTarihi": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "planTipiDetay": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "sektor": {
                 "nullable": false,
                 "type": {
@@ -977,6 +1396,51 @@
               }
             },
             "relations": {
+              "araclar": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "isletmeId"
+                  ]
+                },
+                "to": {
+                  "model": "Arac",
+                  "namespace": "public"
+                }
+              },
+              "auditLoglar": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "isletmeId"
+                  ]
+                },
+                "to": {
+                  "model": "AuditLog",
+                  "namespace": "public"
+                }
+              },
+              "bildirimler": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "isletmeId"
+                  ]
+                },
+                "to": {
+                  "model": "Bildirim",
+                  "namespace": "public"
+                }
+              },
               "isler": {
                 "cardinality": "1:N",
                 "on": {
@@ -1019,6 +1483,21 @@
                 },
                 "to": {
                   "model": "OcrKullanim",
+                  "namespace": "public"
+                }
+              },
+              "odemeler": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "isletmeId"
+                  ]
+                },
+                "to": {
+                  "model": "Odeme",
                   "namespace": "public"
                 }
               },
@@ -1090,6 +1569,15 @@
                 },
                 "plan": {
                   "column": "plan"
+                },
+                "planBaslangicTarihi": {
+                  "column": "planBaslangicTarihi"
+                },
+                "planBitisTarihi": {
+                  "column": "planBitisTarihi"
+                },
+                "planTipiDetay": {
+                  "column": "planTipiDetay"
                 },
                 "sektor": {
                   "column": "sektor"
@@ -1339,6 +1827,36 @@
                   "model": "Isletme",
                   "namespace": "public"
                 }
+              },
+              "odemeler": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "musteriId"
+                  ]
+                },
+                "to": {
+                  "model": "Odeme",
+                  "namespace": "public"
+                }
+              },
+              "randevular": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "musteriId"
+                  ]
+                },
+                "to": {
+                  "model": "Randevu",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -1446,6 +1964,152 @@
               "table": "OcrKullanim"
             }
           },
+          "Odeme": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "isletmeId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "musteriId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "notlar": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tarih": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "tutar": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "is": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "isId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Is",
+                  "namespace": "public"
+                }
+              },
+              "isletme": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "isletmeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Isletme",
+                  "namespace": "public"
+                }
+              },
+              "musteri": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "musteriId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Musteri",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isId": {
+                  "column": "isId"
+                },
+                "isletmeId": {
+                  "column": "isletmeId"
+                },
+                "musteriId": {
+                  "column": "musteriId"
+                },
+                "notlar": {
+                  "column": "notlar"
+                },
+                "tarih": {
+                  "column": "tarih"
+                },
+                "tutar": {
+                  "column": "tutar"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Odeme"
+            }
+          },
           "Randevu": {
             "fields": {
               "baslik": {
@@ -1548,6 +2212,22 @@
                 },
                 "to": {
                   "model": "Isletme",
+                  "namespace": "public"
+                }
+              },
+              "musteri": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "musteriId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Musteri",
                   "namespace": "public"
                 }
               }
@@ -1662,6 +2342,13 @@
           },
           "User": {
             "fields": {
+              "adres": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1689,6 +2376,19 @@
                   }
                 }
               },
+              "hesapTipi": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "HesapTipi",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1703,6 +2403,16 @@
                   "kind": "scalar"
                 }
               },
+              "kaliciSilinmeTarihi": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "name": {
                 "nullable": true,
                 "type": {
@@ -1711,6 +2421,30 @@
                 }
               },
               "passwordHash": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "sehir": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "silinmeTalepTarihi": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "telefon": {
                 "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
@@ -1741,6 +2475,36 @@
                 },
                 "to": {
                   "model": "Account",
+                  "namespace": "public"
+                }
+              },
+              "adminAuditLoglar": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "impersonatorId"
+                  ]
+                },
+                "to": {
+                  "model": "AuditLog",
+                  "namespace": "public"
+                }
+              },
+              "auditLoglar": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "AuditLog",
                   "namespace": "public"
                 }
               },
@@ -1777,6 +2541,9 @@
             },
             "storage": {
               "fields": {
+                "adres": {
+                  "column": "adres"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -1786,17 +2553,32 @@
                 "emailVerified": {
                   "column": "emailVerified"
                 },
+                "hesapTipi": {
+                  "column": "hesapTipi"
+                },
                 "id": {
                   "column": "id"
                 },
                 "image": {
                   "column": "image"
                 },
+                "kaliciSilinmeTarihi": {
+                  "column": "kaliciSilinmeTarihi"
+                },
                 "name": {
                   "column": "name"
                 },
                 "passwordHash": {
                   "column": "passwordHash"
+                },
+                "sehir": {
+                  "column": "sehir"
+                },
+                "silinmeTalepTarihi": {
+                  "column": "silinmeTalepTarihi"
+                },
+                "telefon": {
+                  "column": "telefon"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
@@ -2098,6 +2880,11 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "isletmeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "km": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -2113,6 +2900,22 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "muayeneHatirlatmaGonderildiAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "muayeneTarihi": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "musteriId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2124,6 +2927,11 @@
                   "nullable": true
                 },
                 "plaka": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "plakaNormalize": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -2150,6 +2958,26 @@
               "foreignKeys": [
                 {
                   "index": {
+                    "name": "Arac_isletmeId_idx_bb317cda"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "isletmeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Arac"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Isletme"
+                  }
+                },
+                {
+                  "index": {
                     "name": "Arac_musteriId_idx_ccb72076"
                   },
                   "onDelete": "cascade",
@@ -2172,10 +3000,281 @@
               "indexes": [
                 {
                   "columns": [
+                    "isletmeId"
+                  ],
+                  "name": "Arac_isletmeId_idx_bb317cda",
+                  "prefix": "Arac_isletmeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "musteriId"
                   ],
                   "name": "Arac_musteriId_idx_ccb72076",
                   "prefix": "Arac_musteriId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "plakaNormalize"
+                  ],
+                  "name": "Arac_plakaNormalize_idx_135b626a",
+                  "prefix": "Arac_plakaNormalize_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "AuditLog": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "detay": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "eylem": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "hedefId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "hedefTip": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "impersonatorId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "isletmeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "AuditLog_isletmeId_idx_bb317cda"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "isletmeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AuditLog"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Isletme"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "AuditLog_userId_idx_a489d58a"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AuditLog"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "AuditLog_impersonatorId_idx_1cf5e527"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "impersonatorId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "AuditLog"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "createdAt"
+                  ],
+                  "name": "AuditLog_createdAt_idx_9575dbd7",
+                  "prefix": "AuditLog_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "impersonatorId"
+                  ],
+                  "name": "AuditLog_impersonatorId_idx_1cf5e527",
+                  "prefix": "AuditLog_impersonatorId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "isletmeId"
+                  ],
+                  "name": "AuditLog_isletmeId_idx_bb317cda",
+                  "prefix": "AuditLog_isletmeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "userId"
+                  ],
+                  "name": "AuditLog_userId_idx_a489d58a",
+                  "prefix": "AuditLog_userId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
+            "Bildirim": {
+              "columns": {
+                "baslik": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "isletmeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "link": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "mesaj": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "okundu": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
+                "tip": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "BILGI"
+                  },
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Bildirim_isletmeId_idx_bb317cda"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "isletmeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Bildirim"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Isletme"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "isletmeId"
+                  ],
+                  "name": "Bildirim_isletmeId_idx_bb317cda",
+                  "prefix": "Bildirim_isletmeId_idx",
                   "unique": false
                 }
               ],
@@ -2223,6 +3322,14 @@
                     "entityName": "IsAsama",
                     "namespaceId": "public",
                     "plane": "storage"
+                  }
+                },
+                "bakimHatirlatmaGonderildiAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
                   }
                 },
                 "baslik": {
@@ -2290,6 +3397,14 @@
                     "value": 0
                   },
                   "nullable": false
+                },
+                "sonrakiBakimTarihi": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
                 },
                 "tahminiTutar": {
                   "codecId": "pg/float8@1",
@@ -2623,6 +3738,27 @@
                     "value": "FREE"
                   },
                   "nullable": false
+                },
+                "planBaslangicTarihi": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "planBitisTarihi": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "planTipiDetay": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "sektor": {
                   "codecId": "pg/text@1",
@@ -2972,6 +4108,158 @@
               },
               "uniques": []
             },
+            "Odeme": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "isId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "isletmeId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "musteriId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "notlar": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "tarih": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "tutar": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Odeme_isletmeId_idx_bb317cda"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "isletmeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Odeme"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Isletme"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Odeme_musteriId_idx_ccb72076"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "musteriId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Odeme"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Musteri"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "Odeme_isId_idx_8a056401"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "isId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Odeme"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Is"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "isId"
+                  ],
+                  "name": "Odeme_isId_idx_8a056401",
+                  "prefix": "Odeme_isId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "isletmeId"
+                  ],
+                  "name": "Odeme_isletmeId_idx_bb317cda",
+                  "prefix": "Odeme_isletmeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "musteriId"
+                  ],
+                  "name": "Odeme_musteriId_idx_ccb72076",
+                  "prefix": "Odeme_musteriId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": []
+            },
             "Randevu": {
               "checks": [
                 {
@@ -3079,6 +4367,26 @@
                     "namespaceId": "public",
                     "tableName": "Isletme"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Randevu_musteriId_idx_ccb72076"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "musteriId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Randevu"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Musteri"
+                  }
                 }
               ],
               "indexes": [
@@ -3088,6 +4396,14 @@
                   ],
                   "name": "Randevu_isletmeId_idx_bb317cda",
                   "prefix": "Randevu_isletmeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "musteriId"
+                  ],
+                  "name": "Randevu_musteriId_idx_ccb72076",
+                  "prefix": "Randevu_musteriId_idx",
                   "unique": false
                 }
               ],
@@ -3170,7 +4486,19 @@
               ]
             },
             "User": {
+              "checks": [
+                {
+                  "expression": "\"hesapTipi\" IN ('ATOLYE', 'ARAC_SAHIBI')",
+                  "name": "User_hesapTipi_check_d78ba282",
+                  "prefix": "User_hesapTipi_check"
+                }
+              ],
               "columns": {
+                "adres": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -3196,6 +4524,21 @@
                     "precision": 3
                   }
                 },
+                "hesapTipi": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "ATOLYE"
+                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "HesapTipi",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -3206,12 +4549,38 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "kaliciSilinmeTarihi": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "name": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
                 },
                 "passwordHash": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "sehir": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "silinmeTalepTarihi": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "telefon": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": true
@@ -3372,6 +4741,13 @@
             }
           },
           "valueSet": {
+            "HesapTipi": {
+              "kind": "valueSet",
+              "values": [
+                "ATOLYE",
+                "ARAC_SAHIBI"
+              ]
+            },
             "IsAsama": {
               "kind": "valueSet",
               "values": [
@@ -3413,10 +4789,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "98cc4781028915b9235017228ce1b9860ea10ef5bb4eb89092a861a470622004"
+    "storageHash": "74cfa894a51251c51dae5c966313f35cd609f45b511f6048e5a0533af86e5caf"
   },
   "execution": {
-    "executionHash": "eac86adc394d943406fe1b7128e3aa613464ded5c8631699ca3cc7bdb1adb38b",
+    "executionHash": "e0078754eb4f40b90a83f9337ff36f68382e25c5210c9d67dc41f5172a4851d6",
     "mutations": {
       "defaults": [
         {
@@ -3485,6 +4861,56 @@
             }
           },
           "ref": {
+            "entry": "AuditLog",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "AuditLog",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Bildirim",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Bildirim",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
             "entry": "Is",
             "field": "createdAt",
             "namespace": "public"
@@ -3710,6 +5136,45 @@
           },
           "ref": {
             "entry": "OcrKullanim",
+            "field": "tarih",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Odeme",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "cuid2",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Odeme",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Odeme",
             "field": "tarih",
             "namespace": "public"
           }

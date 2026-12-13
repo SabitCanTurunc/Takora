@@ -1,5 +1,7 @@
 import { db } from "@/prisma/db";
 import { aktifIsletmeId } from "@/lib/tenant";
+import { formatNotTarih } from "@/lib/utils";
+import type { AsamaTipi } from "@/types/isler";
 import AraclarView from "./araclar-view";
 
 export default async function AraclarPage() {
@@ -10,19 +12,38 @@ export default async function AraclarPage() {
     isletmeId = null;
   }
 
-  const musterilerRaw = isletmeId
-    ? await db.orm.public.Musteri.where({ isletmeId }).all()
-    : [];
+  const [musterilerRaw, islerUnordered] = isletmeId
+    ? await Promise.all([
+        db.orm.public.Musteri.where({ isletmeId }).all(),
+        db.orm.public.Is.where({ isletmeId }).all(),
+      ])
+    : [[], []];
+
+  const islerRaw = islerUnordered.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+
   const musteriIds = musterilerRaw.map((m) => m.id);
+  const isIds = islerRaw.map((i) => i.id);
 
-  const araclarRaw =
+  const [araclarUnordered, odemelerRaw, notlarRaw, fotolarRaw] = await Promise.all([
     isletmeId && musteriIds.length > 0
-      ? await db.orm.public.Arac.where((a) => a.musteriId.in(musteriIds)).all()
-      : [];
+      ? db.orm.public.Arac.where((a) => a.musteriId.in(musteriIds)).all()
+      : Promise.resolve([]),
+    isIds.length > 0
+      ? db.orm.public.Odeme.where((o) => o.isId.in(isIds)).all()
+      : Promise.resolve([]),
+    isIds.length > 0
+      ? db.orm.public.IsNot.where((n) => n.isId.in(isIds)).all()
+      : Promise.resolve([]),
+    isIds.length > 0
+      ? db.orm.public.IsFoto.where((f) => f.isId.in(isIds)).all()
+      : Promise.resolve([]),
+  ]);
 
-  const islerRaw = isletmeId
-    ? await db.orm.public.Is.where({ isletmeId }).all()
-    : [];
+  const araclarRaw = araclarUnordered.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
 
   const musteriMap = new Map(musterilerRaw.map((m) => [m.id, m]));
   const aracMap = new Map(araclarRaw.map((a) => [a.id, a]));
@@ -37,10 +58,36 @@ export default async function AraclarPage() {
     id: a.id,
     plaka: a.plaka,
     marka: a.marka,
+    model: a.model,
     yil: a.yil,
     km: a.km,
+    muayeneTarihi: a.muayeneTarihi
+      ? new Date(a.muayeneTarihi).toISOString().split("T")[0]
+      : null,
     musteriId: a.musteriId,
   }));
+
+  const odemeMap = new Map<string, { id: string; tutar: number; tarih: string; notlar: string | null }[]>();
+  for (const o of odemelerRaw) {
+    if (!o.isId) continue;
+    const list = odemeMap.get(o.isId) || [];
+    list.push({ id: o.id, tutar: o.tutar, tarih: new Date(o.tarih).toLocaleDateString("tr-TR"), notlar: o.notlar });
+    odemeMap.set(o.isId, list);
+  }
+
+  const notMap = new Map<string, { id: string; metin: string; tarih: string }[]>();
+  for (const n of notlarRaw) {
+    const list = notMap.get(n.isId) || [];
+    list.push({ id: n.id, metin: n.icerik, tarih: formatNotTarih(n.createdAt) });
+    notMap.set(n.isId, list);
+  }
+
+  const fotoMap = new Map<string, { id: string; key: string; tip?: string }[]>();
+  for (const f of fotolarRaw) {
+    const list = fotoMap.get(f.isId) || [];
+    list.push({ id: f.id, key: f.key, tip: f.tip });
+    fotoMap.set(f.isId, list);
+  }
 
   const isler = islerRaw.map((is) => {
     const musteri = is.musteriId ? musteriMap.get(is.musteriId) : null;
@@ -51,14 +98,23 @@ export default async function AraclarPage() {
       aracId: is.aracId,
       musteriId: is.musteriId,
       baslik: is.baslik,
-      asama: is.asama,
+      asama: is.asama as AsamaTipi,
       saat: createdAt.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }),
+      musteriAd: musteri?.ad || "Müşteri",
       plaka: arac?.plaka || undefined,
-      markaModel: arac?.marka || undefined,
+      markaModel: [arac?.marka, arac?.model].filter(Boolean).join(" ") || undefined,
       telefon: musteri?.telefon || undefined,
       tahminiTutar: is.tahminiTutar,
+      gercekTutar: is.gercekTutar,
+      km: is.km,
       aciklama: is.aciklama,
-      notlar: [],
+      notlar: notMap.get(is.id) || [],
+      fotolar: fotoMap.get(is.id) || [],
+      odemeler: odemeMap.get(is.id) || [],
+      takipToken: is.takipToken,
+      sonrakiBakimTarihi: is.sonrakiBakimTarihi
+        ? new Date(is.sonrakiBakimTarihi).toISOString().split("T")[0]
+        : null,
     };
   });
 
@@ -66,7 +122,7 @@ export default async function AraclarPage() {
     <AraclarView
       araclar={araclar}
       musteriler={musteriler}
-      isler={isler as unknown as import("./araclar-view").Is[]}
+      isler={isler}
     />
   );
 }

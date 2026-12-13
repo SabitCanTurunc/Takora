@@ -1,5 +1,7 @@
 import { db } from "@/prisma/db";
 import { aktifIsletmeId } from "@/lib/tenant";
+import { formatNotTarih } from "@/lib/utils";
+import type { AsamaTipi } from "@/types/isler";
 import IslerView from "./isler-view";
 
 export default async function IslerPage() {
@@ -14,44 +16,61 @@ export default async function IslerPage() {
     return <IslerView isler={[]} />;
   }
 
-  const isler = await db.orm.public.Is.where({ isletmeId }).all();
-  const musteriler = await db.orm.public.Musteri.where({ isletmeId }).all();
+  const [islerUnordered, musteriler] = await Promise.all([
+    db.orm.public.Is.where({ isletmeId }).all(),
+    db.orm.public.Musteri.where({ isletmeId }).all(),
+  ]);
+  const isler = islerUnordered.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
   const musteriMap = new Map(musteriler.map((m) => [m.id, m]));
 
-  const aracIds = isler
-    .map((i) => i.aracId)
-    .filter((id): id is string => Boolean(id));
-  const araclar =
-    aracIds.length > 0
-      ? await db.orm.public.Arac.where((a) => a.id.in(aracIds)).all()
-      : [];
-  const aracMap = new Map(araclar.map((a) => [a.id, a]));
-
+  const aracIds = Array.from(
+    new Set(isler.map((i) => i.aracId).filter((id): id is string => Boolean(id)))
+  );
   const isIds = isler.map((i) => i.id);
-  const notlar =
+
+  const [araclar, notlar, fotolar, odemeler] = await Promise.all([
+    aracIds.length > 0
+      ? db.orm.public.Arac.where((a) => a.id.in(aracIds)).all()
+      : Promise.resolve([]),
     isIds.length > 0
-      ? await db.orm.public.IsNot.where((n) => n.isId.in(isIds)).all()
-      : [];
+      ? db.orm.public.IsNot.where((n) => n.isId.in(isIds)).all()
+      : Promise.resolve([]),
+    isIds.length > 0
+      ? db.orm.public.IsFoto.where((f) => f.isId.in(isIds)).all()
+      : Promise.resolve([]),
+    isIds.length > 0
+      ? db.orm.public.Odeme.where((o) => o.isId.in(isIds)).all()
+      : Promise.resolve([]),
+  ]);
+
+  const aracMap = new Map(araclar.map((a) => [a.id, a]));
   const notMap = new Map<string, { id: string; metin: string; tarih: string }[]>();
   for (const n of notlar) {
     const list = notMap.get(n.isId) || [];
-    const tarih = new Date(n.createdAt).toLocaleTimeString("tr-TR", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    list.push({ id: n.id, metin: n.icerik, tarih: `Bugün ${tarih}` });
+    list.push({ id: n.id, metin: n.icerik, tarih: formatNotTarih(n.createdAt) });
     notMap.set(n.isId, list);
   }
 
-  const fotolar =
-    isIds.length > 0
-      ? await db.orm.public.IsFoto.where((f) => f.isId.in(isIds)).all()
-      : [];
   const fotoMap = new Map<string, { id: string; key: string; tip?: string }[]>();
   for (const f of fotolar) {
     const list = fotoMap.get(f.isId) || [];
     list.push({ id: f.id, key: f.key, tip: f.tip });
     fotoMap.set(f.isId, list);
+  }
+
+  const odemeMap = new Map<string, { id: string; tutar: number; tarih: string; notlar: string | null }[]>();
+  for (const o of odemeler) {
+    if (!o.isId) continue;
+    const list = odemeMap.get(o.isId) || [];
+    list.push({
+      id: o.id,
+      tutar: o.tutar,
+      tarih: new Date(o.tarih).toLocaleDateString("tr-TR"),
+      notlar: o.notlar,
+    });
+    odemeMap.set(o.isId, list);
   }
 
   const viewIsler = isler.map((is) => {
@@ -63,10 +82,12 @@ export default async function IslerPage() {
       baslik: is.baslik,
       musteriId: is.musteriId,
       aracId: is.aracId,
-      asama: is.asama as "BEKLIYOR" | "DEVAM_EDIYOR" | "TAMAMLANDI" | "TESLIM_EDILDI" | "IPTAL",
+      asama: is.asama as AsamaTipi,
       tahminiTutar: is.tahminiTutar,
+      gercekTutar: is.gercekTutar,
       km: is.km,
       aciklama: is.aciklama,
+      odemeler: odemeMap.get(is.id) || [],
       saat: createdAt.toLocaleTimeString("tr-TR", {
         hour: "2-digit",
         minute: "2-digit",
@@ -75,10 +96,13 @@ export default async function IslerPage() {
       musteriAd: musteri?.ad || "Müşteri",
       telefon: musteri?.telefon || undefined,
       plaka: arac?.plaka || undefined,
-      markaModel: arac?.marka || undefined,
+      markaModel: [arac?.marka, arac?.model].filter(Boolean).join(" ") || undefined,
       notlar: notMap.get(is.id) || [],
       fotolar: fotoMap.get(is.id) || [],
       takipToken: is.takipToken,
+      sonrakiBakimTarihi: is.sonrakiBakimTarihi
+        ? new Date(is.sonrakiBakimTarihi).toISOString().split("T")[0]
+        : null,
     };
   });
 

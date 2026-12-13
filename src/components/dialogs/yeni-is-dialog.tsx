@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import {
   Dialog,
   DialogContent,
@@ -12,18 +13,34 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TelefonInput } from "@/components/ui/telefon-input";
 import { Textarea } from "@/components/ui/textarea";
 import { isEkle, musteriAra, aracAra, plakaOcr } from "@/app/(app)/isler/actions";
-import { Plus } from "lucide-react";
+import { Plus, ArrowRight } from "lucide-react";
+import { useToast } from "@/components/ui/toast";
+import { bildirimleriYenile } from "@/lib/bildirim-istemci";
 
 interface Props {
   trigger?: React.ReactNode;
   onSuccess?: () => void;
 }
 
-type AracSecenek = { id: string; plaka: string | null; marka: string | null };
+type AktifIsBilgi = {
+  id: string;
+  baslik: string;
+  asama: string;
+};
+
+type AracSecenek = {
+  id: string;
+  plaka: string | null;
+  marka: string | null;
+  model: string | null;
+};
 
 export function YeniIsDialog({ trigger, onSuccess }: Props) {
+  const router = useRouter();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [isSearching, startSearch] = useTransition();
@@ -34,25 +51,35 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
   const [musteri, setMusteri] = useState("");
   const [telefon, setTelefon] = useState("");
   const [plaka, setPlaka] = useState("");
-  const [markaModel, setMarkaModel] = useState("");
+  const [marka, setMarka] = useState("");
+  const [model, setModel] = useState("");
+  const [tahminiTutar, setTahminiTutar] = useState("");
   const [km, setKm] = useState("");
+  const [sonrakiBakimTarihi, setSonrakiBakimTarihi] = useState("");
   const [asama, setAsama] = useState("BEKLIYOR");
   const [aciklama, setAciklama] = useState("");
 
   const [araclar, setAraclar] = useState<AracSecenek[]>([]);
   const [seciliAracId, setSeciliAracId] = useState<string>("");
+  const [aktifIsBilgi, setAktifIsBilgi] = useState<AktifIsBilgi | null>(null);
+  const sonArananPlakaRef = useRef("");
 
   function temizle() {
+    sonArananPlakaRef.current = "";
     setBaslik("");
     setMusteri("");
     setTelefon("");
     setPlaka("");
-    setMarkaModel("");
+    setMarka("");
+    setModel("");
+    setTahminiTutar("");
     setKm("");
+    setSonrakiBakimTarihi("");
     setAciklama("");
     setAsama("BEKLIYOR");
     setAraclar([]);
     setSeciliAracId("");
+    setAktifIsBilgi(null);
     setHata(null);
   }
 
@@ -66,7 +93,8 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
         if (sonuc.araclar.length === 1) {
           setSeciliAracId(sonuc.araclar[0].id);
           setPlaka(sonuc.araclar[0].plaka || "");
-          setMarkaModel(sonuc.araclar[0].marka || "");
+          setMarka(sonuc.araclar[0].marka || "");
+          setModel(sonuc.araclar[0].model || "");
         } else {
           setSeciliAracId("");
         }
@@ -77,33 +105,66 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
     });
   }
 
-  function handlePlakaBlur() {
-    if (!plaka.trim()) return;
+  const plakadanAraVeDoldur = useCallback((plakaDegeri: string) => {
+    const temiz = plakaDegeri.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+    if (temiz.length < 5 || sonArananPlakaRef.current === temiz) return;
+    sonArananPlakaRef.current = temiz;
     startSearch(async () => {
-      const sonuc = await aracAra(plaka.trim());
+      const sonuc = await aracAra(plakaDegeri.trim());
       if (sonuc.arac) {
         setPlaka(sonuc.arac.plaka || "");
-        setMarkaModel(sonuc.arac.marka || "");
+        setMarka(sonuc.arac.marka || "");
+        setModel(sonuc.arac.model || "");
         if (sonuc.musteri) {
           setMusteri(sonuc.musteri.ad);
-          if (sonuc.musteri.telefon) setTelefon(sonuc.musteri.telefon || "");
+          if (sonuc.musteri.telefon) setTelefon(sonuc.musteri.telefon);
         }
       }
+      if (sonuc.aktifIs) {
+        setAktifIsBilgi(sonuc.aktifIs);
+      } else {
+        setAktifIsBilgi(null);
+      }
     });
+  }, []);
+
+  useEffect(() => {
+    const temiz = plaka.replace(/[^A-Z0-9]/gi, "").toUpperCase();
+    if (temiz.length < 5 || sonArananPlakaRef.current === temiz) return;
+    const timer = setTimeout(() => {
+      plakadanAraVeDoldur(plaka);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [plaka, plakadanAraVeDoldur]);
+
+  function handlePlakaBlur() {
+    if (!plaka.trim()) return;
+    plakadanAraVeDoldur(plaka);
   }
 
   function handleAracSecimi(id: string) {
     setSeciliAracId(id);
+    if (!id) {
+      setPlaka("");
+      setMarka("");
+      setModel("");
+      return;
+    }
     const arac = araclar.find((a) => a.id === id);
     if (arac) {
       setPlaka(arac.plaka || "");
-      setMarkaModel(arac.marka || "");
+      setMarka(arac.marka || "");
+      setModel(arac.model || "");
     }
   }
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!baslik.trim() || !musteri.trim() || !plaka.trim()) return;
+    if (musteri.trim() === "-" || plaka.trim() === "-") {
+      setHata("Lütfen '-' olarak işaretlenen müşteri adı ve plaka alanlarını doldurun.");
+      return;
+    }
 
     const fd = new FormData();
     fd.set("baslik", baslik.trim());
@@ -112,8 +173,11 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
     // Seçili araç varsa onun plakası/markası kullanılır
     const seciliArac = araclar.find((a) => a.id === seciliAracId);
     fd.set("plaka", (seciliArac?.plaka || plaka).trim());
-    fd.set("markaModel", (seciliArac?.marka || markaModel).trim());
+    fd.set("marka", (seciliArac?.marka || marka).trim());
+    fd.set("model", (seciliArac?.model || model).trim());
+    fd.set("tahminiTutar", tahminiTutar.trim());
     fd.set("km", km.trim());
+    fd.set("sonrakiBakimTarihi", sonrakiBakimTarihi.trim());
     fd.set("asama", asama);
     fd.set("aciklama", aciklama.trim());
 
@@ -121,10 +185,18 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
       const sonuc = await isEkle(fd);
       if (sonuc?.hata) {
         setHata(sonuc.hata);
+        toast({ baslik: "İş kaydı açılamadı", aciklama: sonuc.hata, varyant: "hata" });
         return;
       }
+      toast({
+        baslik: "İş kaydı açıldı",
+        aciklama: `${baslik.trim()} — ${musteri.trim()}`,
+        varyant: "basari",
+      });
+      bildirimleriYenile();
       temizle();
       setOpen(false);
+      router.refresh();
       onSuccess?.();
     });
   }
@@ -157,11 +229,10 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Input
+            <TelefonInput
               label="Müşteri Telefonu"
-              placeholder="0532 123 45 67"
               value={telefon}
-              onChange={(e) => setTelefon(e.target.value)}
+              onValueChange={setTelefon}
               onBlur={handleTelefonBlur}
             />
             <Input
@@ -177,20 +248,20 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
             <p className="text-xs text-zinc-400">Müşteri/araç bilgileri aranıyor...</p>
           )}
 
-          {araclar.length > 1 && (
+          {araclar.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <label className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                Mevcut Araçlardan Seç
+                Müşterinin Aracı
               </label>
               <select
                 className="flex h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-hidden focus:ring-2 focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
                 value={seciliAracId}
                 onChange={(e) => handleAracSecimi(e.target.value)}
               >
-                <option value="">Yeni araç gir</option>
+                <option value="">+ Yeni / farklı araç gir</option>
                 {araclar.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.plaka || "Plaka yok"} {a.marka ? `— ${a.marka}` : ""}
+                    {a.plaka || "Plaka yok"} {[a.marka, a.model].filter(Boolean).length > 0 ? `— ${[a.marka, a.model].filter(Boolean).join(" ")}` : ""}
                   </option>
                 ))}
               </select>
@@ -205,12 +276,18 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
                     label="Araç Plakası *"
                     placeholder="34 ABC 123"
                     value={plaka}
-                    onChange={(e) => setPlaka(e.target.value)}
+                    onChange={(e) => {
+                      setPlaka(e.target.value);
+                      setAktifIsBilgi(null);
+                    }}
                     onBlur={handlePlakaBlur}
                     required
                   />
                 </div>
-                <label className="flex items-center justify-center h-10 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                <label
+                  title="Araç veya ruhsat fotoğrafından bilgileri doldur"
+                  className="flex items-center justify-center h-10 px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/50"
+                >
                   <input
                     type="file"
                     accept="image/*"
@@ -218,16 +295,59 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
+                      e.target.value = "";
                       if (!file) return;
                       const fd = new FormData();
                       fd.set("foto", file);
                       startOcrTransition(async () => {
-                        const sonuc = await plakaOcr(fd);
-                        if (sonuc?.hata) {
-                          setHata(sonuc.hata);
-                          return;
+                        setHata(null);
+                        try {
+                          const sonuc = await plakaOcr(fd);
+                          if ("hata" in sonuc && sonuc.hata) {
+                            setHata(sonuc.hata);
+                            return;
+                          }
+                          const ocrPlaka = "plaka" in sonuc && sonuc.plaka ? sonuc.plaka : "-";
+                          const ocrMarka = "marka" in sonuc && sonuc.marka ? sonuc.marka : "-";
+                          const ocrModel = "model" in sonuc && sonuc.model ? sonuc.model : "-";
+                          const ocrMusteri =
+                            "musteriAd" in sonuc && sonuc.musteriAd ? sonuc.musteriAd : "-";
+
+                          if (ocrPlaka !== "-") {
+                            sonArananPlakaRef.current = ocrPlaka
+                              .replace(/[^A-Z0-9]/gi, "")
+                              .toUpperCase();
+                            const dbSonuc = await aracAra(ocrPlaka);
+                            if (dbSonuc.arac) {
+                              setPlaka(dbSonuc.arac.plaka || ocrPlaka);
+                              setMarka(dbSonuc.arac.marka || ocrMarka);
+                              setModel(dbSonuc.arac.model || ocrModel);
+                              if (dbSonuc.musteri) {
+                                setMusteri(dbSonuc.musteri.ad);
+                                if (dbSonuc.musteri.telefon) {
+                                  setTelefon(dbSonuc.musteri.telefon);
+                                }
+                              } else if (!musteri.trim()) {
+                                setMusteri(ocrMusteri);
+                              }
+                              if (dbSonuc.aktifIs) {
+                                setAktifIsBilgi(dbSonuc.aktifIs);
+                              } else {
+                                setAktifIsBilgi(null);
+                              }
+                              return;
+                            }
+                          }
+
+                          setPlaka(ocrPlaka);
+                          setMarka(ocrMarka);
+                          setModel(ocrModel);
+                          if (!musteri.trim()) {
+                            setMusteri(ocrMusteri);
+                          }
+                        } catch {
+                          setHata("Fotoğraftan bilgiler okunurken beklenmeyen bir hata oluştu.");
                         }
-                        if (sonuc?.plaka) setPlaka(sonuc.plaka);
                       });
                     }}
                   />
@@ -238,21 +358,23 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
                 </label>
               </div>
               {ocrPending && (
-                <p className="text-xs text-zinc-400">Plaka okunuyor...</p>
+                <p className="text-xs text-zinc-400">Fotoğraftan bilgiler okunuyor...</p>
               )}
-              <Input
-                label="Marka & Model"
-                placeholder="Renault Megane"
-                value={markaModel}
-                onChange={(e) => setMarkaModel(e.target.value)}
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="Marka"
+                  placeholder="RENAULT"
+                  value={marka}
+                  onChange={(e) => setMarka(e.target.value.toLocaleUpperCase("tr-TR"))}
+                />
+                <Input
+                  label="Model"
+                  placeholder="MEGANE"
+                  value={model}
+                  onChange={(e) => setModel(e.target.value.toLocaleUpperCase("tr-TR"))}
+                />
+              </div>
             </div>
-          )}
-
-          {araclar.length === 1 && seciliAracId && (
-            <p className="text-xs text-zinc-400">
-              Mevcut araç otomatik seçildi: {plaka} {markaModel ? `(${markaModel})` : ""}
-            </p>
           )}
 
           <div className="flex flex-col gap-1.5">
@@ -270,13 +392,46 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
             </select>
           </div>
 
-          <Input
-            label="Araç Kilometresi"
-            type="number"
-            placeholder="Örn: 78500"
-            value={km}
-            onChange={(e) => setKm(e.target.value)}
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Araç Kilometresi"
+              type="number"
+              placeholder="Örn: 78500"
+              value={km}
+              onChange={(e) => setKm(e.target.value)}
+            />
+            <Input
+              label="Tahmini Tutar (₺)"
+              type="number"
+              placeholder="Örn: 2500"
+              value={tahminiTutar}
+              onChange={(e) => setTahminiTutar(e.target.value)}
+            />
+          </div>
+
+          <div className="flex items-end gap-2">
+            <div className="flex-1">
+              <Input
+                label="Sonraki Bakım Hatırlatma"
+                type="date"
+                value={sonrakiBakimTarihi}
+                onChange={(e) => setSonrakiBakimTarihi(e.target.value)}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-10 shrink-0"
+              onClick={() => {
+                const dt = new Date();
+                dt.setFullYear(dt.getFullYear() + 1);
+                setSonrakiBakimTarihi(dt.toISOString().split("T")[0]);
+              }}
+            >
+              +1 Yıl
+            </Button>
+          </div>
 
           <Textarea
             label="Usta Notları / Detaylar"
@@ -284,6 +439,30 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
             value={aciklama}
             onChange={(e) => setAciklama(e.target.value)}
           />
+
+          {aktifIsBilgi && (
+            <div className="flex flex-col gap-2 text-sm text-amber-800 bg-amber-50 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800 rounded-lg px-3 py-2.5">
+              <p>
+                Bu araç için henüz teslim edilmemiş aktif bir iş kaydı bulunuyor:{" "}
+                <strong>&quot;{aktifIsBilgi.baslik}&quot;</strong> ({aktifIsBilgi.asama}). Yeni iş açmadan önce mevcut işi teslim edin veya iptal edin.
+              </p>
+              <div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const hedefId = aktifIsBilgi.id;
+                    setOpen(false);
+                    router.push(`/isler?isId=${hedefId}`);
+                  }}
+                >
+                  İşe Git
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
 
           {hata && (
             <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">
@@ -295,7 +474,7 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Vazgeç
             </Button>
-            <Button type="submit" loading={isPending}>
+            <Button type="submit" loading={isPending} disabled={Boolean(aktifIsBilgi)}>
               İş Kaydını Aç
             </Button>
           </DialogFooter>

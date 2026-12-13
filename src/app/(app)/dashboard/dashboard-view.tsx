@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   ClipboardList,
   Clock,
@@ -10,36 +11,39 @@ import {
   UserPlus,
   Car,
   CalendarClock,
+  BellRing,
+  MessageCircle,
+  X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
-import { YeniIsDialog } from "@/components/dialogs/yeni-is-dialog";
-import { YeniMusteriDialog } from "@/components/dialogs/yeni-musteri-dialog";
-import { YeniAracDialog } from "@/components/dialogs/yeni-arac-dialog";
-import { YeniRandevuDialog } from "@/components/dialogs/yeni-randevu-dialog";
-import { IsDetayDialog, type IsDetay } from "@/components/dialogs/is-detay-dialog";
+import dynamic from "next/dynamic";
+import type { IsDetay } from "@/components/dialogs/is-detay-dialog";
+import type { AsamaTipi } from "@/types/isler";
+import type { HatirlatmaItem } from "@/lib/hatirlatma";
+import { hatirlatmaTamamla } from "@/app/(app)/isler/actions";
 
-type IsKaydi = {
-  id: string;
-  baslik: string;
-  musteriAd: string;
-  plaka?: string;
-  markaModel?: string;
-  asama: "BEKLIYOR" | "DEVAM_EDIYOR" | "TAMAMLANDI" | "TESLIM_EDILDI" | "IPTAL";
-  saat: string;
-  telefon?: string;
-  tahminiTutar?: number | null;
-  km?: number | null;
-  aciklama?: string | null;
-  notlar: { id: string; metin: string; tarih: string }[];
-  fotolar: { id: string; key: string; tip?: string }[];
-  takipToken?: string | null;
-};
+const YeniIsDialog = dynamic(() =>
+  import("@/components/dialogs/yeni-is-dialog").then((m) => ({ default: m.YeniIsDialog }))
+);
+const YeniMusteriDialog = dynamic(() =>
+  import("@/components/dialogs/yeni-musteri-dialog").then((m) => ({ default: m.YeniMusteriDialog }))
+);
+const YeniAracDialog = dynamic(() =>
+  import("@/components/dialogs/yeni-arac-dialog").then((m) => ({ default: m.YeniAracDialog }))
+);
+const YeniRandevuDialog = dynamic(() =>
+  import("@/components/dialogs/yeni-randevu-dialog").then((m) => ({ default: m.YeniRandevuDialog }))
+);
+const IsDetayDialog = dynamic(
+  () => import("@/components/dialogs/is-detay-dialog").then((m) => ({ default: m.IsDetayDialog })),
+  { ssr: false }
+);
 
 const asamaBadge: Record<
-  IsKaydi["asama"],
+  AsamaTipi,
   { label: string; variant: "default" | "warning" | "info" | "success" | "outline" }
 > = {
   BEKLIYOR: { label: "Bekliyor", variant: "default" },
@@ -51,11 +55,18 @@ const asamaBadge: Record<
 
 interface Props {
   kullaniciAdi: string;
-  isler: IsKaydi[];
+  isler: IsDetay[];
+  hatirlatmalar?: HatirlatmaItem[];
 }
 
-export function DashboardView({ kullaniciAdi, isler }: Props) {
+export function DashboardView({
+  kullaniciAdi,
+  isler,
+  hatirlatmalar = [],
+}: Props) {
+  const router = useRouter();
   const [seciliId, setSeciliId] = useState<string | null>(null);
+  const [hatirlatmaPending, startHatirlatmaTransition] = useTransition();
 
   const bugun = new Intl.DateTimeFormat("tr-TR", {
     weekday: "long",
@@ -70,6 +81,16 @@ export function DashboardView({ kullaniciAdi, isler }: Props) {
     tamamlanan: isler.filter((i) => i.asama === "TAMAMLANDI").length,
     teslimHazir: isler.filter((i) => i.asama === "TESLIM_EDILDI").length,
   };
+
+  const bugunIso = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Europe/Istanbul",
+  });
+
+  const gosterilecekIsler = isler.filter(
+    (i) =>
+      (i.asama !== "TESLIM_EDILDI" && i.asama !== "IPTAL") ||
+      i.tarih === bugunIso
+  );
 
   const seciliIs = isler.find((i) => i.id === seciliId) || null;
 
@@ -99,20 +120,104 @@ export function DashboardView({ kullaniciAdi, isler }: Props) {
         </div>
       </div>
 
+      {hatirlatmalar.length > 0 && (
+        <Card className="border-amber-200 dark:border-amber-900/60">
+          <CardHeader className="pb-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <BellRing className="h-4 w-4 text-amber-500" />
+                <CardTitle>
+                  Yaklaşan Bakım &amp; Muayene Hatırlatmaları ({hatirlatmalar.length})
+                </CardTitle>
+              </div>
+              <span className="text-xs text-zinc-500">Tek tıkla WhatsApp&apos;tan gönder</span>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {hatirlatmalar.map((h) => (
+                <li
+                  key={h.id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant={h.tip === "BAKIM" ? "info" : "warning"}>
+                        {h.tip === "BAKIM" ? "Yıllık Bakım" : "Muayene"}
+                      </Badge>
+                      {h.plaka && (
+                        <span className="font-mono text-xs bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded font-medium">
+                          {h.plaka}
+                        </span>
+                      )}
+                      <span className="text-sm font-medium text-zinc-900 dark:text-white truncate">
+                        {h.musteriAd}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-500 mt-1">
+                      Tarih: <strong>{h.tarihLabel}</strong> ·{" "}
+                      {h.kalanGun < 0
+                        ? `${Math.abs(h.kalanGun)} gün gecikti`
+                        : h.kalanGun === 0
+                        ? "Bugün"
+                        : `${h.kalanGun} gün kaldı`}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {h.whatsappUrl && (
+                      <a
+                        href={h.whatsappUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={() => {
+                          startHatirlatmaTransition(async () => {
+                            await hatirlatmaTamamla(h.tip, h.kayitId);
+                            router.refresh();
+                          });
+                        }}
+                      >
+                        <Button size="sm" variant="default" disabled={hatirlatmaPending}>
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          WhatsApp&apos;tan Gönder
+                        </Button>
+                      </a>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      title="Hatırlatmayı kapat"
+                      disabled={hatirlatmaPending}
+                      onClick={() => {
+                        startHatirlatmaTransition(async () => {
+                          await hatirlatmaTamamla(h.tip, h.kayitId);
+                          router.refresh();
+                        });
+                      }}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Bugünkü İşler ({isler.length})</CardTitle>
+            <CardTitle>Bugünkü & Devam Eden İşler ({gosterilecekIsler.length})</CardTitle>
             <Button variant="ghost" size="sm" asChild>
               <Link href="/isler">Tümünü gör</Link>
             </Button>
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {isler.length === 0 ? (
+          {gosterilecekIsler.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <ClipboardList className="h-10 w-10 text-zinc-300 mb-3" />
-              <p className="text-sm font-medium text-zinc-600">Bugün henüz iş kaydı yok</p>
+              <p className="text-sm font-medium text-zinc-600">Bugün veya devam eden iş kaydı yok</p>
               <p className="text-xs text-zinc-400 mt-1">
                 İlk iş kaydını oluşturmak için &quot;Yeni İş Aç&quot; butonunu kullanın.
               </p>
@@ -122,44 +227,37 @@ export function DashboardView({ kullaniciAdi, isler }: Props) {
             </div>
           ) : (
             <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {isler.map((is) => {
+              {gosterilecekIsler.map((is) => {
                 const badge = asamaBadge[is.asama];
                 return (
                   <li key={is.id}>
                     <button
                       type="button"
                       onClick={() => setSeciliId(is.id)}
-                      className="w-full text-left flex items-center gap-3 px-5 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer"
+                      className="w-full text-left flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer"
                     >
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-zinc-900 dark:text-white truncate">
                           {is.baslik}
                         </p>
-                        <p className="text-xs text-zinc-500 mt-0.5">
-                          {is.musteriAd}
-                          {is.telefon && (
-                            <a
-                              href={`tel:${is.telefon}`}
-                              onClick={(e) => e.stopPropagation()}
-                              className="ml-2 text-blue-600 dark:text-blue-400 hover:underline"
-                            >
-                              {is.telefon}
-                            </a>
-                          )}
+                        <div className="flex items-center gap-2 mt-1 text-xs text-zinc-500 min-w-0">
                           {is.plaka && (
-                            <span className="ml-2 font-mono bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded text-zinc-700 dark:text-zinc-300 font-medium">
+                            <span className="font-mono bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded text-zinc-700 dark:text-zinc-300 font-medium shrink-0">
                               {is.plaka}
                             </span>
                           )}
+                          <span className="truncate">{is.musteriAd}</span>
                           {is.markaModel && (
-                            <span className="ml-2 text-zinc-400">
-                              ({is.markaModel})
+                            <span className="hidden sm:inline text-zinc-400 truncate">
+                              · {is.markaModel}
                             </span>
                           )}
-                        </p>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="text-xs text-zinc-400">{is.saat}</span>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className="hidden sm:inline text-xs text-zinc-400">
+                          {is.saat}
+                        </span>
                         <Badge variant={badge.variant}>{badge.label}</Badge>
                       </div>
                     </button>
@@ -172,7 +270,7 @@ export function DashboardView({ kullaniciAdi, isler }: Props) {
       </Card>
 
       <IsDetayDialog
-        isKaydi={seciliIs as unknown as IsDetay}
+        isKaydi={seciliIs}
         open={Boolean(seciliIs)}
         onOpenChange={(acik) => {
           if (!acik) setSeciliId(null);

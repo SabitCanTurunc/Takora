@@ -7,7 +7,32 @@ import contractJson from './contract.json' with { type: 'json' };
 
 export const contract = contractFromJson<Contract>(contractJson);
 
-export const db = postgres({
-  contract,
-  url: process.env['DATABASE_URL']!,
-});
+function normalizeSslMode(url: string): string {
+  return url.replace(
+    /([?&]sslmode=)(?:prefer|require|verify-ca)\b/i,
+    "$1verify-full"
+  );
+}
+
+function createDb() {
+  const rawUrl =
+    process.env['DATABASE_URL_UNPOOLED'] || process.env['DATABASE_URL']!;
+  return postgres({
+    contract,
+    url: normalizeSslMode(rawUrl),
+    poolOptions: {
+      connectionTimeoutMillis: 15_000,
+      idleTimeoutMillis: 30_000,
+    },
+  });
+}
+
+const globalForDb = globalThis as unknown as {
+  takoraDb?: ReturnType<typeof createDb>;
+};
+
+export const db = globalForDb.takoraDb ?? createDb();
+
+if (process.env.NODE_ENV !== 'production') {
+  globalForDb.takoraDb = db;
+}

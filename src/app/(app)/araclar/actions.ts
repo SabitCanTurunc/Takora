@@ -3,18 +3,27 @@
 import { db } from "@/prisma/db";
 import { revalidatePath } from "next/cache";
 import { aktifIsletmeId, yetkiKontrol } from "@/lib/tenant";
-import { geminiExtract, openaiExtract, providerForPlan } from "@/lib/ai";
+import { aracBilgiExtract } from "@/lib/ai";
+import { ocrLimitKontrol } from "@/lib/ocr-limit";
+import { planBilgisi } from "@/lib/planlar";
+import { plakaNormalize } from "@/lib/utils";
 import sharp from "sharp";
 
 export async function aracEkle(formData: FormData) {
   await yetkiKontrol("CALISAN");
   const isletmeId = await aktifIsletmeId();
 
-  const plaka = String(formData.get("plaka") || "").trim().toUpperCase();
-  const markaModel = String(formData.get("markaModel") || "").trim();
+  const plakaRaw = String(formData.get("plaka") || "").trim().toUpperCase();
+  const plaka = plakaRaw === "-" ? "" : plakaRaw;
+  const markaRaw = String(formData.get("marka") || "").trim();
+  const modelRaw = String(formData.get("model") || "").trim();
+  const marka = markaRaw === "-" ? "" : markaRaw;
+  const model = modelRaw === "-" ? "" : modelRaw;
   const yilRaw = String(formData.get("yil") || "").trim();
   const kmRaw = String(formData.get("km") || "").trim();
-  const musteriAd = String(formData.get("musteri") || "").trim();
+  const muayeneRaw = String(formData.get("muayeneTarihi") || "").trim();
+  const musteriAdRaw = String(formData.get("musteri") || "").trim();
+  const musteriAd = musteriAdRaw === "-" ? "" : musteriAdRaw;
   const telefon = String(formData.get("telefon") || "").trim();
 
   if (!plaka || !musteriAd) {
@@ -35,27 +44,114 @@ export async function aracEkle(formData: FormData) {
   }
 
   const temizPlaka = plaka.replace(/\s+/g, "").toUpperCase();
-  const mevcutAraclar = await db.orm.public.Arac.where({}).all();
-  const musteriIds = new Set(musteriler.map((m) => m.id));
+  const musteriIds = musteriler.map((m) => m.id);
+  const mevcutAraclar =
+    musteriIds.length > 0
+      ? await db.orm.public.Arac.where((a) => a.musteriId.in(musteriIds)).all()
+      : [];
   const plakaMevcut = mevcutAraclar.find(
-    (a) =>
-      musteriIds.has(a.musteriId) &&
-      a.plaka && a.plaka.replace(/\s+/g, "").toUpperCase() === temizPlaka
+    (a) => a.plaka && a.plaka.replace(/\s+/g, "").toUpperCase() === temizPlaka
   );
   if (plakaMevcut) {
     return { hata: "Bu plaka zaten kayıtlı." };
   }
 
   await db.orm.public.Arac.create({
+    isletmeId,
     musteriId: musteri.id,
     plaka,
-    marka: markaModel || null,
+    plakaNormalize: plakaNormalize(plaka) || null,
+    marka: marka || null,
+    model: model || null,
     yil: yilRaw ? Number(yilRaw) : null,
     km: kmRaw ? Number(kmRaw) : null,
+    muayeneTarihi: muayeneRaw ? new Date(muayeneRaw) : null,
   });
 
   revalidatePath("/araclar");
   revalidatePath("/musteriler");
+  revalidatePath("/dashboard");
+  return null;
+}
+
+export async function aracGuncelle(aracId: string, formData: FormData) {
+  await yetkiKontrol("CALISAN");
+  const isletmeId = await aktifIsletmeId();
+
+  const musteriler = await db.orm.public.Musteri.where({ isletmeId }).all();
+  const musteriIds = musteriler.map((m) => m.id);
+  const araclar =
+    musteriIds.length > 0
+      ? await db.orm.public.Arac.where((a) => a.musteriId.in(musteriIds)).all()
+      : [];
+  const mevcut = araclar.find((a) => a.id === aracId);
+  if (!mevcut) return { hata: "Araç bulunamadı." };
+
+  const plaka = String(formData.get("plaka") || "").trim().toUpperCase();
+  const marka = String(formData.get("marka") || "").trim();
+  const model = String(formData.get("model") || "").trim();
+  const yilRaw = String(formData.get("yil") || "").trim();
+  const kmRaw = String(formData.get("km") || "").trim();
+  const muayeneRaw = String(formData.get("muayeneTarihi") || "").trim();
+
+  if (!plaka) return { hata: "Plaka zorunludur." };
+
+  const temizPlaka = plaka.replace(/\s+/g, "").toUpperCase();
+  const cakisan = araclar.find(
+    (a) =>
+      a.id !== aracId &&
+      a.plaka &&
+      a.plaka.replace(/\s+/g, "").toUpperCase() === temizPlaka
+  );
+  if (cakisan) return { hata: "Bu plaka başka bir araçta kayıtlı." };
+
+  const yeniMuayene = muayeneRaw ? new Date(muayeneRaw) : null;
+  const eskiMuayeneIso = mevcut.muayeneTarihi
+    ? new Date(mevcut.muayeneTarihi).toISOString().split("T")[0]
+    : "";
+  const muayeneDegisti = muayeneRaw !== eskiMuayeneIso;
+
+  await db.orm.public.Arac.where({ id: aracId }).update({
+    plaka,
+    plakaNormalize: plakaNormalize(plaka) || null,
+    marka: marka || null,
+    model: model || null,
+    yil: yilRaw ? Number(yilRaw) : null,
+    km: kmRaw ? Number(kmRaw) : null,
+    muayeneTarihi: yeniMuayene,
+    ...(muayeneDegisti ? { muayeneHatirlatmaGonderildiAt: null } : {}),
+  });
+
+  revalidatePath("/araclar");
+  revalidatePath("/musteriler");
+  revalidatePath("/isler");
+  revalidatePath("/dashboard");
+  return null;
+}
+
+export async function aracSil(aracId: string) {
+  await yetkiKontrol("YONETICI");
+  const isletmeId = await aktifIsletmeId();
+
+  const musteriler = await db.orm.public.Musteri.where({ isletmeId }).all();
+  const musteriIds = musteriler.map((m) => m.id);
+  const araclar =
+    musteriIds.length > 0
+      ? await db.orm.public.Arac.where((a) => a.musteriId.in(musteriIds)).all()
+      : [];
+  const mevcut = araclar.find((a) => a.id === aracId);
+  if (!mevcut) return { hata: "Araç bulunamadı." };
+
+  const isler = await db.orm.public.Is.where({ isletmeId, aracId }).all();
+  if (isler.length > 0) {
+    return { hata: "Bu araca ait iş kayıtları bulunduğu için silinemez." };
+  }
+
+  await db.orm.public.Arac.where({ id: aracId }).delete();
+
+  revalidatePath("/araclar");
+  revalidatePath("/musteriler");
+  revalidatePath("/dashboard");
   return null;
 }
 export async function ruhsatOcr(formData: FormData) {
@@ -63,7 +159,7 @@ export async function ruhsatOcr(formData: FormData) {
   const isletmeId = await aktifIsletmeId();
 
   const isletme = await db.orm.public.Isletme.where({ id: isletmeId }).first();
-  const plan = isletme?.plan || "FREE";
+  const plan = planBilgisi(isletme?.plan, isletme?.planBitisTarihi).kod;
 
   const file = formData.get("foto") as File | null;
   if (!file || file.size === 0) {
@@ -73,18 +169,8 @@ export async function ruhsatOcr(formData: FormData) {
     return { hata: "Sadece resim dosyaları yüklenebilir." };
   }
 
-  // Free plan: günlük 3 kullanım limiti
-  if (plan === "FREE") {
-    const bugun = new Date();
-    bugun.setHours(0, 0, 0, 0);
-    const kullanimlar = await db.orm.public.OcrKullanim.where({ isletmeId }).all();
-    const bugunKullanim = kullanimlar.filter(
-      (k) => new Date(k.tarih) >= bugun
-    ).length;
-    if (bugunKullanim >= 3) {
-      return { hata: "Günlük ücretsiz OCR limiti (3) doldu. Premium'a geçin." };
-    }
-  }
+  const limitHata = await ocrLimitKontrol(isletmeId, plan);
+  if (limitHata) return { hata: limitHata };
 
   const inputBuffer = Buffer.from(await file.arrayBuffer());
 
@@ -94,13 +180,8 @@ export async function ruhsatOcr(formData: FormData) {
     .jpeg({ quality: 80 })
     .toBuffer();
 
-  const provider = providerForPlan(plan);
-
   try {
-    const sonuc =
-      provider === "openai"
-        ? await openaiExtract(resizedBuffer, "image/jpeg")
-        : await geminiExtract(resizedBuffer, "image/jpeg");
+    const sonuc = await aracBilgiExtract(resizedBuffer, "image/jpeg");
 
     await db.orm.public.OcrKullanim.create({
       isletmeId,
