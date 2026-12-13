@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import 'temporal-polyfill/full/global';
+import { Pool } from 'pg';
 import postgres from '@prisma/orm-postgres/runtime';
 import { contractFromJson } from '@prisma/orm-postgres/static';
 import type { Contract } from './contract.d.js';
@@ -16,14 +17,16 @@ function normalizeSslMode(url: string): string {
 
 function createDb() {
   const rawUrl =
-    process.env['DATABASE_URL_UNPOOLED'] || process.env['DATABASE_URL']!;
+    process.env['DATABASE_URL'] || process.env['DATABASE_URL_UNPOOLED']!;
+  const pool = new Pool({
+    connectionString: normalizeSslMode(rawUrl),
+    max: 5,
+    connectionTimeoutMillis: 15_000,
+    idleTimeoutMillis: 30_000,
+  });
   return postgres({
     contract,
-    url: normalizeSslMode(rawUrl),
-    poolOptions: {
-      connectionTimeoutMillis: 15_000,
-      idleTimeoutMillis: 30_000,
-    },
+    pg: pool,
   });
 }
 
@@ -32,7 +35,4 @@ const globalForDb = globalThis as unknown as {
 };
 
 export const db = globalForDb.takoraDb ?? createDb();
-
-if (process.env.NODE_ENV !== 'production') {
-  globalForDb.takoraDb = db;
-}
+globalForDb.takoraDb = db;
