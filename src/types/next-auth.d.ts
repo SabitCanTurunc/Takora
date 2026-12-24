@@ -5,6 +5,7 @@ declare module "next-auth" {
   interface User {
     isletmeId?: string;
     hesapTipi?: "ATOLYE" | "ARAC_SAHIBI";
+    kurulumTamamlandi?: boolean;
   }
 
   interface Session {
@@ -15,6 +16,7 @@ declare module "next-auth" {
       image?: string | null;
       isletmeId?: string;
       hesapTipi?: "ATOLYE" | "ARAC_SAHIBI";
+      kurulumTamamlandi?: boolean;
     };
   }
 }
@@ -23,5 +25,6 @@ declare module "next-auth/jwt" {
   interface JWT {
     isletmeId?: string;
     hesapTipi?: "ATOLYE" | "ARAC_SAHIBI";
+    kurulumTamamlandi?: boolean;
   }
 }

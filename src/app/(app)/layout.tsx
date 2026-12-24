@@ -15,6 +15,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect("/giris");
   }
 
+  if (session.user?.kurulumTamamlandi === false) {
+    redirect("/kurulum");
+  }
+
   const isAdmin = adminMi(session.user.email);
 
   let destekModu = false;

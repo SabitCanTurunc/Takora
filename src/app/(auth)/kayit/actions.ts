@@ -1,13 +1,13 @@
 "use server";
 
 import { z } from "zod";
-import { signIn } from "@/lib/auth";
-import { AuthError } from "next-auth";
+import { redirect } from "next/navigation";
 import { db } from "@/prisma/db";
 import bcrypt from "bcryptjs";
 import { slugify } from "@/lib/utils";
 import { logYaz } from "@/lib/audit";
 import { destekIletisimLinki } from "@/lib/admin-utils";
+import { otpOlusturVeGonder } from "@/lib/otp";
 
 const kayitSchema = z
   .object({
@@ -38,7 +38,8 @@ export async function kayitOl(formData: FormData) {
 
   const parsed = kayitSchema.safeParse(hamVeri);
   if (!parsed.success) {
-    const ilkHata = parsed.error.issues[0]?.message || "Lütfen formu eksiksiz doldurun.";
+    const ilkHata =
+      parsed.error.issues[0]?.message || "Lütfen formu eksiksiz doldurun.";
     return { hata: ilkHata };
   }
 
@@ -48,7 +49,9 @@ export async function kayitOl(formData: FormData) {
   if (mevcutKullanici) {
     if (mevcutKullanici.silinmeTalepTarihi) {
       const bitis = mevcutKullanici.kaliciSilinmeTarihi
-        ? new Date(mevcutKullanici.kaliciSilinmeTarihi).toLocaleDateString("tr-TR")
+        ? new Date(mevcutKullanici.kaliciSilinmeTarihi).toLocaleDateString(
+            "tr-TR"
+          )
         : "30 gün";
       return {
         hata: `Bu e-posta adresine ait hesap silinme sürecinde (${bitis} tarihinde kalıcı olarak silinecek). Bu tarihten sonra aynı e-posta ile yeniden kayıt olabilirsiniz.`,
@@ -57,6 +60,13 @@ export async function kayitOl(formData: FormData) {
         ),
       };
     }
+
+    // Daha önce kayıt olup henüz e-postasını doğrulamamışsa doğrulama ekranına yönlendir
+    if (!mevcutKullanici.emailVerified) {
+      await otpOlusturVeGonder("VERIFY", email);
+      redirect(`/eposta-dogrula?email=${encodeURIComponent(email)}`);
+    }
+
     return { hata: "Bu e-posta adresi zaten kayıtlı." };
   }
 
@@ -67,6 +77,8 @@ export async function kayitOl(formData: FormData) {
     name: parsed.data.adSoyad.trim(),
     passwordHash,
     hesapTipi: parsed.data.hesapTipi,
+    kurulumTamamlandi: true,
+    emailVerified: null,
   });
 
   let isletmeId: string | null = null;
@@ -95,21 +107,17 @@ export async function kayitOl(formData: FormData) {
     eylem: "KULLANICI_KAYIT",
     hedefTip: "USER",
     hedefId: user.id,
-    detay: { email, hesapTipi: parsed.data.hesapTipi },
+    detay: { email, hesapTipi: parsed.data.hesapTipi, dogrulamaBekliyor: true },
   });
 
-  try {
-    await signIn("credentials", {
-      email,
-      password: parsed.data.password,
-      redirectTo: parsed.data.hesapTipi === "ARAC_SAHIBI" ? "/garaj" : "/dashboard",
-    });
-  } catch (error) {
-    if (error instanceof AuthError) {
-      return { hata: "Oturum açılırken bir sorun oluştu." };
-    }
-    throw error;
+  const gonderim = await otpOlusturVeGonder("VERIFY", email);
+  if (!gonderim.ok) {
+    return {
+      hata:
+        gonderim.hata ||
+        "Hesabınız oluşturuldu ancak doğrulama kodu gönderilemedi. Giriş ekranından tekrar deneyin.",
+    };
   }
 
-  return null;
+  redirect(`/eposta-dogrula?email=${encodeURIComponent(email)}`);
 }

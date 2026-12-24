@@ -11,6 +11,9 @@ export default async function ProfilPage() {
   if (!session?.user?.id) {
     redirect("/giris");
   }
+  if (session.user.kurulumTamamlandi === false) {
+    redirect("/kurulum");
+  }
 
   const [uyelik, user, isAdmin] = await Promise.all([
     db.orm.public.IsletmeUye.where({ userId: session.user.id, aktif: true }).first(),

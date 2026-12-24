@@ -2413,6 +2413,13 @@
                   }
                 }
               },
+              "kurulumTamamlandi": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "name": {
                 "nullable": true,
                 "type": {
@@ -2564,6 +2571,9 @@
                 },
                 "kaliciSilinmeTarihi": {
                   "column": "kaliciSilinmeTarihi"
+                },
+                "kurulumTamamlandi": {
+                  "column": "kurulumTamamlandi"
                 },
                 "name": {
                   "column": "name"
@@ -4557,6 +4567,15 @@
                     "precision": 3
                   }
                 },
+                "kurulumTamamlandi": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
                 "name": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -4789,7 +4808,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "74cfa894a51251c51dae5c966313f35cd609f45b511f6048e5a0533af86e5caf"
+    "storageHash": "ad10811404146897a1cd0b2aa027fdd40df7fd1455bdaae3c6b75b179ab79ccf"
   },
   "execution": {
     "executionHash": "e0078754eb4f40b90a83f9337ff36f68382e25c5210c9d67dc41f5172a4851d6",

@@ -138,7 +138,6 @@ export function FotoSection({ isId, tip, fotolar, kilitli = false }: Props) {
               name="foto"
               accept="image/*"
               multiple
-              capture={isFatura ? undefined : "environment"}
               className="hidden"
               onChange={(e) => {
                 const files = Array.from(e.target.files || []);

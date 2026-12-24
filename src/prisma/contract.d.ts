@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'74cfa894a51251c51dae5c966313f35cd609f45b511f6048e5a0533af86e5caf'>;
+  StorageHashBase<'ad10811404146897a1cd0b2aa027fdd40df7fd1455bdaae3c6b75b179ab79ccf'>;
 export type ExecutionHash =
   ExecutionHashBase<'e0078754eb4f40b90a83f9337ff36f68382e25c5210c9d67dc41f5172a4851d6'>;
 export type ProfileHash =
@@ -601,6 +601,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['User']['id'];
     image: FieldOutputTypes['public']['User']['image'];
     kaliciSilinmeTarihi: FieldOutputTypes['public']['User']['kaliciSilinmeTarihi'];
+    kurulumTamamlandi: FieldOutputTypes['public']['User']['kurulumTamamlandi'];
     name: FieldOutputTypes['public']['User']['name'];
     passwordHash: FieldOutputTypes['public']['User']['passwordHash'];
     sehir: FieldOutputTypes['public']['User']['sehir'];
@@ -2136,6 +2137,16 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: true;
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly kurulumTamamlandi: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
                   readonly many: false;
                 };
                 readonly name: {
@@ -3751,6 +3762,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly kurulumTamamlandi: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly name: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3853,6 +3868,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly image: { readonly column: 'image' };
                 readonly kaliciSilinmeTarihi: { readonly column: 'kaliciSilinmeTarihi' };
+                readonly kurulumTamamlandi: { readonly column: 'kurulumTamamlandi' };
                 readonly name: { readonly column: 'name' };
                 readonly passwordHash: { readonly column: 'passwordHash' };
                 readonly sehir: { readonly column: 'sehir' };

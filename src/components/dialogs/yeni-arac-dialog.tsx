@@ -121,7 +121,6 @@ export function YeniAracDialog({ trigger, onSuccess }: Props) {
                 <input
                   type="file"
                   accept="image/*"
-                  capture="environment"
                   className="hidden"
                   disabled={ocrPending}
                   onChange={(e) => {

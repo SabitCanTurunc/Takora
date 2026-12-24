@@ -5,12 +5,14 @@ interface TakoraLogoProps {
   className?: string;
   showText?: boolean;
   href?: string;
+  invertText?: boolean;
 }
 
 export function TakoraLogo({
   className,
   showText = true,
   href = "/dashboard",
+  invertText = false,
 }: TakoraLogoProps) {
   return (
     <Link
@@ -67,7 +69,12 @@ export function TakoraLogo({
         />
       </svg>
       {showText && (
-        <span className="text-[17px] font-bold tracking-tight text-zinc-900 dark:text-white">
+        <span
+          className={cn(
+            "text-[17px] font-bold tracking-tight",
+            invertText ? "text-white" : "text-zinc-900 dark:text-white"
+          )}
+        >
           Takora
         </span>
       )}

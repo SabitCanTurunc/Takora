@@ -13,6 +13,7 @@ model User {
   adres               String?
   image               String?
   hesapTipi           HesapTipi @default(ATOLYE)
+  kurulumTamamlandi   Boolean   @default(true)
   silinmeTalepTarihi  DateTime?
   kaliciSilinmeTarihi DateTime?
   createdAt           DateTime  @default(now()) @onCreate(now())
