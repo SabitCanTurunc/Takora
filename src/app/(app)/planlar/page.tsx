@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { Check, X, Crown, Sparkles, ArrowRight } from "lucide-react";
 import { db } from "@/prisma/db";
-import { aktifIsletmeId } from "@/lib/tenant";
+import { aktifUyelik } from "@/lib/tenant";
+import { finansVeYonetimYetkisi } from "@/lib/roller";
 import {
   PLAN_OZELLIKLERI,
   planBilgisi,
@@ -50,7 +52,13 @@ function DegerHucre({ deger }: { deger: string | boolean }) {
 }
 
 export default async function PlanlarPage() {
-  const isletmeId = await aktifIsletmeId().catch(() => null);
+  const ctx = await aktifUyelik().catch(() => null);
+  const isletmeId = ctx?.isletmeId ?? null;
+  const rol = ctx?.uyelik.rol ?? "CALISAN";
+
+  if (!finansVeYonetimYetkisi(rol)) {
+    redirect("/dashboard");
+  }
 
   if (!isletmeId) {
     return (

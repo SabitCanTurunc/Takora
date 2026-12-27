@@ -127,6 +127,10 @@
                 "value": "YONETICI"
               },
               {
+                "name": "OPERATOR",
+                "value": "OPERATOR"
+              },
+              {
                 "name": "CALISAN",
                 "value": "CALISAN"
               }
@@ -3816,8 +3820,8 @@
             "IsletmeUye": {
               "checks": [
                 {
-                  "expression": "\"rol\" IN ('SAHIP', 'YONETICI', 'CALISAN')",
-                  "name": "IsletmeUye_rol_check_9910290e",
+                  "expression": "\"rol\" IN ('SAHIP', 'YONETICI', 'OPERATOR', 'CALISAN')",
+                  "name": "IsletmeUye_rol_check_f91124e2",
                   "prefix": "IsletmeUye_rol_check"
                 }
               ],
@@ -4782,6 +4786,7 @@
               "values": [
                 "SAHIP",
                 "YONETICI",
+                "OPERATOR",
                 "CALISAN"
               ]
             },
@@ -4808,7 +4813,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "ad10811404146897a1cd0b2aa027fdd40df7fd1455bdaae3c6b75b179ab79ccf"
+    "storageHash": "3caf918546ad84a524177961dc77bdc3da7ac8519202874c5c47c806f68a6229"
   },
   "execution": {
     "executionHash": "e0078754eb4f40b90a83f9337ff36f68382e25c5210c9d67dc41f5172a4851d6",

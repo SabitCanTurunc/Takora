@@ -1,15 +1,24 @@
+import { redirect } from "next/navigation";
 import { db } from "@/prisma/db";
-import { aktifIsletmeId } from "@/lib/tenant";
+import { aktifUyelik } from "@/lib/tenant";
+import { finansVeYonetimYetkisi } from "@/lib/roller";
 import { borclariHesapla } from "@/lib/borc";
 import { premiumMu } from "@/lib/planlar";
 import BorcDefteriView from "./borc-defteri-view";
 
 export default async function BorcDefteriPage() {
   let isletmeId: string | null = null;
+  let rol = "CALISAN";
   try {
-    isletmeId = await aktifIsletmeId();
+    const ctx = await aktifUyelik();
+    isletmeId = ctx.isletmeId;
+    rol = ctx.uyelik.rol;
   } catch {
     isletmeId = null;
+  }
+
+  if (!finansVeYonetimYetkisi(rol)) {
+    redirect("/dashboard");
   }
 
   const [isletme, musteriler, isler, odemelerRaw] = isletmeId

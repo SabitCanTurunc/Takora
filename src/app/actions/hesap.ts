@@ -64,18 +64,34 @@ export async function hesabimiSil(formData: FormData) {
   if (onay !== "SIL") {
     return { hata: "Onaylamak için kutucuğa büyük harflerle SIL yazmalısınız." };
   }
-  if (!password) {
-    return { hata: "Güvenlik için mevcut şifrenizi girmelisiniz." };
-  }
 
-  const user = await db.orm.public.User.where({ id: session.user.id }).first();
-  if (!user || !user.passwordHash) {
+  const [user, uyelikler] = await Promise.all([
+    db.orm.public.User.where({ id: session.user.id }).first(),
+    db.orm.public.IsletmeUye.where({
+      userId: session.user.id,
+      aktif: true,
+    }).all(),
+  ]);
+
+  if (!user) {
     return { hata: "Kullanıcı bulunamadı." };
   }
 
-  const gecerli = await bcrypt.compare(password, user.passwordHash);
-  if (!gecerli) {
-    return { hata: "Şifreniz hatalı." };
+  const calisanUyelik = uyelikler.find((u) => u.rol !== "SAHIP");
+  if (calisanUyelik) {
+    return {
+      hata: "İşletme personeli hesapları çalışan tarafından kapatılamaz veya silinemez. Yalnızca işletme sahibi veya muhasebe birimi personel kaydını kaldırabilir.",
+    };
+  }
+
+  if (user.passwordHash) {
+    if (!password) {
+      return { hata: "Güvenlik için mevcut şifrenizi girmelisiniz." };
+    }
+    const gecerli = await bcrypt.compare(password, user.passwordHash);
+    if (!gecerli) {
+      return { hata: "Şifreniz hatalı." };
+    }
   }
 
   const simdi = new Date();
@@ -87,11 +103,6 @@ export async function hesabimiSil(formData: FormData) {
     silinmeTalepTarihi: simdi,
     kaliciSilinmeTarihi,
   });
-
-  const uyelikler = await db.orm.public.IsletmeUye.where({
-    userId: user.id,
-    aktif: true,
-  }).all();
 
   for (const u of uyelikler) {
     await db.orm.public.IsletmeUye.where({ id: u.id }).update({ aktif: false });

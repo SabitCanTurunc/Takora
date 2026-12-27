@@ -46,7 +46,7 @@ export default async function ProfilPage() {
         />
 
         <div className="px-1">
-          <HesapSilKart />
+          <HesapSilKart sifreVarMi={Boolean(user?.passwordHash)} />
         </div>
       </main>
     </div>

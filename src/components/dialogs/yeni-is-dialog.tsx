@@ -15,7 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TelefonInput } from "@/components/ui/telefon-input";
 import { Textarea } from "@/components/ui/textarea";
-import { isEkle, musteriAra, aracAra, plakaOcr } from "@/app/(app)/isler/actions";
+import { isEkle, musteriAra, aracAra, plakaOcr, aktifRolGetir } from "@/app/(app)/isler/actions";
+import { fiyatGormeYetkisi } from "@/lib/roller";
 import { Plus, ArrowRight } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { bildirimleriYenile } from "@/lib/bildirim-istemci";
@@ -23,6 +24,7 @@ import { bildirimleriYenile } from "@/lib/bildirim-istemci";
 interface Props {
   trigger?: React.ReactNode;
   onSuccess?: () => void;
+  rol?: string;
 }
 
 type AktifIsBilgi = {
@@ -38,11 +40,27 @@ type AracSecenek = {
   model: string | null;
 };
 
-export function YeniIsDialog({ trigger, onSuccess }: Props) {
+export function YeniIsDialog({ trigger, onSuccess, rol }: Props) {
   const router = useRouter();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  const [sunucuRol, setSunucuRol] = useState<string | null>(rol ?? null);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (rol || !open) return;
+    let active = true;
+    aktifRolGetir()
+      .then((r) => {
+        if (active) setSunucuRol(r);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [rol, open]);
+
+  const fiyatAcik = fiyatGormeYetkisi(rol ?? sunucuRol);
   const [isSearching, startSearch] = useTransition();
   const [ocrPending, startOcrTransition] = useTransition();
   const [hata, setHata] = useState<string | null>(null);
@@ -391,7 +409,7 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
             </select>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className={`grid grid-cols-1 ${fiyatAcik ? "sm:grid-cols-2" : ""} gap-3`}>
             <Input
               label="Araç Kilometresi"
               type="number"
@@ -399,13 +417,15 @@ export function YeniIsDialog({ trigger, onSuccess }: Props) {
               value={km}
               onChange={(e) => setKm(e.target.value)}
             />
-            <Input
-              label="Tahmini Tutar (₺)"
-              type="number"
-              placeholder="Örn: 2500"
-              value={tahminiTutar}
-              onChange={(e) => setTahminiTutar(e.target.value)}
-            />
+            {fiyatAcik && (
+              <Input
+                label="Tahmini Tutar (₺)"
+                type="number"
+                placeholder="Örn: 2500"
+                value={tahminiTutar}
+                onChange={(e) => setTahminiTutar(e.target.value)}
+              />
+            )}
           </div>
 
           <div className="flex items-end gap-2">

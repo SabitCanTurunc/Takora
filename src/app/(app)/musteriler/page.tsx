@@ -1,22 +1,31 @@
 import { db } from "@/prisma/db";
-import { aktifIsletmeId } from "@/lib/tenant";
+import { aktifUyelik } from "@/lib/tenant";
+import { finansVeYonetimYetkisi, fiyatGormeYetkisi } from "@/lib/roller";
 import { formatNotTarih } from "@/lib/utils";
 import type { AsamaTipi } from "@/types/isler";
 import MusterilerView from "./musteriler-view";
 
 export default async function MusterilerPage() {
   let isletmeId: string | null = null;
+  let rol = "CALISAN";
   try {
-    isletmeId = await aktifIsletmeId();
+    const ctx = await aktifUyelik();
+    isletmeId = ctx.isletmeId;
+    rol = ctx.uyelik.rol;
   } catch {
     isletmeId = null;
   }
+
+  const finansAcik = finansVeYonetimYetkisi(rol);
+  const fiyatAcik = fiyatGormeYetkisi(rol);
 
   const [musterilerUnordered, islerUnordered, odemelerAll] = isletmeId
     ? await Promise.all([
         db.orm.public.Musteri.where({ isletmeId }).all(),
         db.orm.public.Is.where({ isletmeId }).all(),
-        db.orm.public.Odeme.where({ isletmeId }).all(),
+        finansAcik
+          ? db.orm.public.Odeme.where({ isletmeId }).all()
+          : Promise.resolve([]),
       ])
     : [[], [], []];
 
@@ -81,6 +90,7 @@ export default async function MusterilerPage() {
 
   const fotoMap = new Map<string, { id: string; key: string; tip?: string }[]>();
   for (const f of fotolarRaw) {
+    if (!finansAcik && (f.tip || "FOTO") === "FATURA") continue;
     const list = fotoMap.get(f.isId) || [];
     list.push({ id: f.id, key: f.key, tip: f.tip });
     fotoMap.set(f.isId, list);
@@ -101,8 +111,8 @@ export default async function MusterilerPage() {
       plaka: arac?.plaka || undefined,
       markaModel: [arac?.marka, arac?.model].filter(Boolean).join(" ") || undefined,
       telefon: musteri?.telefon || undefined,
-      tahminiTutar: is.tahminiTutar,
-      gercekTutar: is.gercekTutar,
+      tahminiTutar: fiyatAcik ? is.tahminiTutar : null,
+      gercekTutar: finansAcik ? is.gercekTutar : null,
       km: is.km,
       aciklama: is.aciklama,
       notlar: notMap.get(is.id) || [],
@@ -130,6 +140,7 @@ export default async function MusterilerPage() {
       araclar={araclar}
       isler={isler}
       odemeler={odemeler}
+      rol={rol}
     />
   );
 }

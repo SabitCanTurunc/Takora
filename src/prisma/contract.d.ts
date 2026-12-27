@@ -23,7 +23,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'ad10811404146897a1cd0b2aa027fdd40df7fd1455bdaae3c6b75b179ab79ccf'>;
+  StorageHashBase<'3caf918546ad84a524177961dc77bdc3da7ac8519202874c5c47c806f68a6229'>;
 export type ExecutionHash =
   ExecutionHashBase<'e0078754eb4f40b90a83f9337ff36f68382e25c5210c9d67dc41f5172a4851d6'>;
 export type ProfileHash =
@@ -290,8 +290,8 @@ type FieldTypeOverrides = {
       };
       readonly IsletmeUye: {
         readonly rol: {
-          readonly output: 'SAHIP' | 'YONETICI' | 'CALISAN';
-          readonly input: 'SAHIP' | 'YONETICI' | 'CALISAN';
+          readonly output: 'SAHIP' | 'YONETICI' | 'OPERATOR' | 'CALISAN';
+          readonly input: 'SAHIP' | 'YONETICI' | 'OPERATOR' | 'CALISAN';
         };
       };
       readonly Randevu: {
@@ -339,8 +339,8 @@ type ColumnTypeOverrides = {
     };
     readonly IsletmeUye: {
       readonly rol: {
-        readonly output: 'SAHIP' | 'YONETICI' | 'CALISAN';
-        readonly input: 'SAHIP' | 'YONETICI' | 'CALISAN';
+        readonly output: 'SAHIP' | 'YONETICI' | 'OPERATOR' | 'CALISAN';
+        readonly input: 'SAHIP' | 'YONETICI' | 'OPERATOR' | 'CALISAN';
       };
     };
     readonly Randevu: {
@@ -2322,7 +2322,7 @@ type ContractBase = Omit<
             };
             readonly IsletmeRol: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['SAHIP', 'YONETICI', 'CALISAN'];
+              readonly values: readonly ['SAHIP', 'YONETICI', 'OPERATOR', 'CALISAN'];
             };
             readonly OdemeDurumu: {
               readonly kind: 'valueSet';
@@ -4000,6 +4000,7 @@ type ContractBase = Omit<
             readonly members: readonly [
               { readonly name: 'SAHIP'; readonly value: 'SAHIP' },
               { readonly name: 'YONETICI'; readonly value: 'YONETICI' },
+              { readonly name: 'OPERATOR'; readonly value: 'OPERATOR' },
               { readonly name: 'CALISAN'; readonly value: 'CALISAN' },
             ];
           };
@@ -4036,6 +4037,7 @@ type ContractBase = Omit<
           readonly IsletmeRol: readonly [
             { readonly name: 'SAHIP'; readonly value: 'SAHIP' },
             { readonly name: 'YONETICI'; readonly value: 'YONETICI' },
+            { readonly name: 'OPERATOR'; readonly value: 'OPERATOR' },
             { readonly name: 'CALISAN'; readonly value: 'CALISAN' },
           ];
           readonly OdemeDurumu: readonly [

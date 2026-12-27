@@ -31,8 +31,10 @@ const asamaBadge: Record<
 
 export default function IslerView({
   isler,
+  rol = "CALISAN",
 }: {
   isler: IsDetay[];
+  rol?: string;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -71,6 +73,7 @@ export default function IslerView({
           </p>
         </div>
         <YeniIsDialog
+          rol={rol}
           trigger={
             <Button size="sm">
               <Plus className="h-4 w-4" />
@@ -123,7 +126,7 @@ export default function IslerView({
             Yeni bir iş kaydı eklemek için butona tıklayın.
           </p>
           <div className="mt-5">
-            <YeniIsDialog />
+            <YeniIsDialog rol={rol} />
           </div>
         </div>
       ) : (
@@ -192,6 +195,7 @@ export default function IslerView({
 
       <IsDetayDialog
         isKaydi={seciliIs}
+        rol={rol}
         open={Boolean(seciliIs)}
         onOpenChange={(acik) => {
           if (!acik) {

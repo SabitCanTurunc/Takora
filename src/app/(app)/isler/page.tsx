@@ -1,20 +1,27 @@
 import { db } from "@/prisma/db";
-import { aktifIsletmeId } from "@/lib/tenant";
+import { aktifUyelik } from "@/lib/tenant";
+import { finansVeYonetimYetkisi, fiyatGormeYetkisi } from "@/lib/roller";
 import { formatNotTarih } from "@/lib/utils";
 import type { AsamaTipi } from "@/types/isler";
 import IslerView from "./isler-view";
 
 export default async function IslerPage() {
   let isletmeId: string | null = null;
+  let rol = "CALISAN";
   try {
-    isletmeId = await aktifIsletmeId();
+    const ctx = await aktifUyelik();
+    isletmeId = ctx.isletmeId;
+    rol = ctx.uyelik.rol;
   } catch {
     isletmeId = null;
   }
 
   if (!isletmeId) {
-    return <IslerView isler={[]} />;
+    return <IslerView isler={[]} rol={rol} />;
   }
+
+  const finansAcik = finansVeYonetimYetkisi(rol);
+  const fiyatAcik = fiyatGormeYetkisi(rol);
 
   const [islerUnordered, musteriler] = await Promise.all([
     db.orm.public.Is.where({ isletmeId }).all(),
@@ -40,7 +47,7 @@ export default async function IslerPage() {
     isIds.length > 0
       ? db.orm.public.IsFoto.where((f) => f.isId.in(isIds)).all()
       : Promise.resolve([]),
-    isIds.length > 0
+    finansAcik && isIds.length > 0
       ? db.orm.public.Odeme.where((o) => o.isId.in(isIds)).all()
       : Promise.resolve([]),
   ]);
@@ -55,6 +62,7 @@ export default async function IslerPage() {
 
   const fotoMap = new Map<string, { id: string; key: string; tip?: string }[]>();
   for (const f of fotolar) {
+    if (!finansAcik && (f.tip || "FOTO") === "FATURA") continue;
     const list = fotoMap.get(f.isId) || [];
     list.push({ id: f.id, key: f.key, tip: f.tip });
     fotoMap.set(f.isId, list);
@@ -83,8 +91,8 @@ export default async function IslerPage() {
       musteriId: is.musteriId,
       aracId: is.aracId,
       asama: is.asama as AsamaTipi,
-      tahminiTutar: is.tahminiTutar,
-      gercekTutar: is.gercekTutar,
+      tahminiTutar: fiyatAcik ? is.tahminiTutar : null,
+      gercekTutar: finansAcik ? is.gercekTutar : null,
       km: is.km,
       aciklama: is.aciklama,
       odemeler: odemeMap.get(is.id) || [],
@@ -106,5 +114,5 @@ export default async function IslerPage() {
     };
   });
 
-  return <IslerView isler={viewIsler} />;
+  return <IslerView isler={viewIsler} rol={rol} />;
 }

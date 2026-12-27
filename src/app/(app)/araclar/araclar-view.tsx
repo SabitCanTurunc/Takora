@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import dynamic from "next/dynamic";
 import type { IsDetay } from "@/components/dialogs/is-detay-dialog";
+import { finansVeYonetimYetkisi } from "@/lib/roller";
 import { aracGuncelle, aracSil } from "./actions";
 
 const YeniAracDialog = dynamic(() =>
@@ -47,9 +48,16 @@ interface Props {
   araclar: Arac[];
   musteriler: Musteri[];
   isler: IsDetay[];
+  rol?: string;
 }
 
-export default function AraclarView({ araclar, musteriler, isler }: Props) {
+export default function AraclarView({
+  araclar,
+  musteriler,
+  isler,
+  rol = "CALISAN",
+}: Props) {
+  const yonetimAcik = finansVeYonetimYetkisi(rol);
   const router = useRouter();
   const [seciliAracId, setSeciliAracId] = useState<string | null>(null);
   const [seciliIsId, setSeciliIsId] = useState<string | null>(null);
@@ -222,39 +230,40 @@ export default function AraclarView({ araclar, musteriler, isler }: Props) {
                     <Pencil className="h-3.5 w-3.5" />
                     {duzenleModu ? "İptal" : "Düzenle"}
                   </Button>
-                  {!silOnay ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="text-red-600 hover:text-red-700"
-                      onClick={() => setSilOnay(true)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="destructive"
-                      disabled={isPending}
-                      onClick={() => {
-                        startTransition(async () => {
-                          const res = await aracSil(seciliArac.id);
-                          if (res?.hata) {
-                            setIslemHata(res.hata);
+                  {yonetimAcik &&
+                    (!silOnay ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="text-red-600 hover:text-red-700"
+                        onClick={() => setSilOnay(true)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        disabled={isPending}
+                        onClick={() => {
+                          startTransition(async () => {
+                            const res = await aracSil(seciliArac.id);
+                            if (res?.hata) {
+                              setIslemHata(res.hata);
+                              setSilOnay(false);
+                              return;
+                            }
+                            setSeciliAracId(null);
                             setSilOnay(false);
-                            return;
-                          }
-                          setSeciliAracId(null);
-                          setSilOnay(false);
-                          router.refresh();
-                        });
-                      }}
-                    >
-                      Evet, Sil
-                    </Button>
-                  )}
+                            router.refresh();
+                          });
+                        }}
+                      >
+                        Evet, Sil
+                      </Button>
+                    ))}
                 </div>
               </div>
             </DialogHeader>
@@ -397,6 +406,7 @@ export default function AraclarView({ araclar, musteriler, isler }: Props) {
 
       <IsDetayDialog
         isKaydi={seciliIs}
+        rol={rol}
         open={Boolean(seciliIs)}
         onOpenChange={(acik) => {
           if (!acik) setSeciliIsId(null);

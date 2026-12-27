@@ -14,6 +14,7 @@ interface Props {
   baslik: string;
   telefon?: string | null;
   takipToken?: string | null;
+  yonetimYetkisi?: boolean;
 }
 
 export function TakipVeWhatsappSection({
@@ -21,6 +22,7 @@ export function TakipVeWhatsappSection({
   baslik,
   telefon,
   takipToken,
+  yonetimYetkisi = false,
 }: Props) {
   const router = useRouter();
   const [takipUrl, setTakipUrl] = useState<string | null>(() =>
@@ -53,6 +55,7 @@ export function TakipVeWhatsappSection({
   return (
     <>
       {/* Takip Linki */}
+      {(takipUrl || yonetimYetkisi) && (
       <div className="flex flex-col gap-2 pt-1">
         <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
           Müşteri Takip Linki
@@ -112,14 +115,16 @@ export function TakipVeWhatsappSection({
                   </Button>
                 </a>
               )}
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={takipPending}
-                onClick={handleTakipIptal}
-              >
-                İptal Et
-              </Button>
+              {yonetimYetkisi && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={takipPending}
+                  onClick={handleTakipIptal}
+                >
+                  İptal Et
+                </Button>
+              )}
             </div>
           </div>
         ) : (
@@ -133,6 +138,7 @@ export function TakipVeWhatsappSection({
           </Button>
         )}
       </div>
+      )}
 
       {/* WhatsApp */}
       <div className="flex flex-col gap-2 pt-1">

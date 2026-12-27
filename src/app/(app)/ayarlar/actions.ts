@@ -5,8 +5,8 @@ import { revalidatePath } from "next/cache";
 import { aktifIsletmeId, aktifUyelik, yetkiKontrol } from "@/lib/tenant";
 import { planBilgisi } from "@/lib/planlar";
 import { logYaz } from "@/lib/audit";
+import { gecerliRolMu, type IsletmeRolTipi } from "@/lib/roller";
 import bcrypt from "bcryptjs";
-
 
 export async function isletmeGuncelle(formData: FormData) {
   await yetkiKontrol("YONETICI");
@@ -40,15 +40,23 @@ export async function uyeEkleState(
 }
 
 export async function uyeEkle(formData: FormData): Promise<UyeEkleSonuc> {
-  await yetkiKontrol("YONETICI");
+  const aktifUye = await yetkiKontrol("YONETICI");
 
   const { isletmeId, session, impersonatorId } = await aktifUyelik();
   const email = String(formData.get("email") || "").trim().toLowerCase();
-  const rol = String(formData.get("rol") || "CALISAN").trim();
+  const rolRaw = String(formData.get("rol") || "CALISAN").trim();
   const adSoyad = String(formData.get("adSoyad") || "").trim();
   const password = String(formData.get("password") || "");
 
   if (!email) return { hata: "E-posta zorunludur." };
+  if (!gecerliRolMu(rolRaw)) return { hata: "Geçersiz görev / rol seçimi." };
+  const rol: IsletmeRolTipi = rolRaw;
+
+  if (rol === "SAHIP" && aktifUye.rol !== "SAHIP") {
+    return {
+      hata: "İşletme Sahibi yetkisini yalnızca mevcut İşletme Sahibi atayabilir.",
+    };
+  }
 
   const [isletme, aktifUyeler] = await Promise.all([
     db.orm.public.Isletme.where({ id: isletmeId }).first(),
@@ -66,7 +74,9 @@ export async function uyeEkle(formData: FormData): Promise<UyeEkleSonuc> {
 
   let user = await db.orm.public.User.where({ email }).first();
   if (user?.silinmeTalepTarihi) {
-    return { hata: "Bu e-posta adresine ait hesap silinme sürecinde olduğu için eklenemez." };
+    return {
+      hata: "Bu e-posta adresine ait hesap silinme sürecinde olduğu için eklenemez.",
+    };
   }
   let yeniOlusturuldu = false;
 
@@ -82,6 +92,7 @@ export async function uyeEkle(formData: FormData): Promise<UyeEkleSonuc> {
       name: adSoyad,
       passwordHash,
       hesapTipi: "ARAC_SAHIBI",
+      kurulumTamamlandi: true,
     });
     yeniOlusturuldu = true;
   }
@@ -95,7 +106,7 @@ export async function uyeEkle(formData: FormData): Promise<UyeEkleSonuc> {
   await db.orm.public.IsletmeUye.create({
     isletmeId,
     userId: user.id,
-    rol: rol as "SAHIP" | "YONETICI" | "CALISAN",
+    rol,
     aktif: true,
   });
 
@@ -114,17 +125,48 @@ export async function uyeEkle(formData: FormData): Promise<UyeEkleSonuc> {
 }
 
 export async function uyeRolGuncelle(formData: FormData) {
-  await yetkiKontrol("SAHIP");
+  const aktifUye = await yetkiKontrol("YONETICI");
   const { isletmeId, session, impersonatorId } = await aktifUyelik();
 
   const uyeId = String(formData.get("uyeId") || "").trim();
-  const rol = String(formData.get("rol") || "").trim();
+  const rolRaw = String(formData.get("rol") || "").trim();
 
-  const hedef = await db.orm.public.IsletmeUye.where({ id: uyeId, isletmeId }).first();
+  if (!gecerliRolMu(rolRaw)) return { hata: "Geçersiz görev / rol seçimi." };
+  const rol: IsletmeRolTipi = rolRaw;
+
+  const hedef = await db.orm.public.IsletmeUye.where({
+    id: uyeId,
+    isletmeId,
+  }).first();
   if (!hedef) return { hata: "Üye bulunamadı." };
 
+  if (aktifUye.rol !== "SAHIP") {
+    if (hedef.rol === "SAHIP") {
+      return { hata: "İşletme Sahibinin yetkisi değiştirilemez." };
+    }
+    if (rol === "SAHIP") {
+      return {
+        hata: "İşletme Sahibi yetkisini yalnızca mevcut İşletme Sahibi atayabilir.",
+      };
+    }
+    if (hedef.id === aktifUye.id) {
+      return { hata: "Kendi yetki seviyenizi değiştiremezsiniz." };
+    }
+  }
+
+  if (hedef.rol === "SAHIP" && rol !== "SAHIP") {
+    const sahipler = await db.orm.public.IsletmeUye.where({
+      isletmeId,
+      rol: "SAHIP",
+      aktif: true,
+    }).all();
+    if (sahipler.length <= 1) {
+      return { hata: "İşletmede en az bir İşletme Sahibi bulunmalıdır." };
+    }
+  }
+
   await db.orm.public.IsletmeUye.where({ id: uyeId }).update({
-    rol: rol as "SAHIP" | "YONETICI" | "CALISAN",
+    rol,
   });
 
   await logYaz({
@@ -142,14 +184,20 @@ export async function uyeRolGuncelle(formData: FormData) {
 }
 
 export async function uyeCikar(formData: FormData) {
-  await yetkiKontrol("SAHIP");
+  const aktifUye = await yetkiKontrol("YONETICI");
 
   const uyeId = String(formData.get("uyeId") || "").trim();
 
   const { isletmeId, uyelik, session, impersonatorId } = await aktifUyelik();
-  const hedef = await db.orm.public.IsletmeUye.where({ id: uyeId, isletmeId }).first();
+  const hedef = await db.orm.public.IsletmeUye.where({
+    id: uyeId,
+    isletmeId,
+  }).first();
   if (!hedef) return { hata: "Üye bulunamadı." };
   if (hedef.id === uyelik.id) return { hata: "Kendinizi çıkaramazsınız." };
+  if (hedef.rol === "SAHIP" && aktifUye.rol !== "SAHIP") {
+    return { hata: "İşletme Sahibi işletmeden çıkarılamaz." };
+  }
 
   await logYaz({
     isletmeId,

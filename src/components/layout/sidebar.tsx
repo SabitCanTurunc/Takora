@@ -9,6 +9,7 @@ import {
   Car,
   CalendarClock,
   Settings,
+  UserCircle,
   Wallet,
   Crown,
   Search,
@@ -18,21 +19,31 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { finansVeYonetimYetkisi } from "@/lib/roller";
 import { TakoraLogo } from "./takora-logo";
 
 export { TakoraLogo };
 
-const navItems = [
-  { href: "/dashboard", label: "Genel Bakış", icon: LayoutDashboard },
-  { href: "/isler", label: "İşler", icon: ClipboardList },
-  { href: "/musteriler", label: "Müşteriler", icon: Users },
-  { href: "/araclar", label: "Araçlar", icon: Car },
-  { href: "/randevular", label: "Randevular", icon: CalendarClock },
-  { href: "/borc-defteri", label: "Borç Defteri", icon: Wallet },
-  { href: "/garaj", label: "Plaka Sorgula", icon: Search },
-  { href: "/planlar", label: "Planlar", icon: Crown },
-  { href: "/ayarlar", label: "Ayarlar", icon: Settings },
-];
+function getNavItems(rol: string) {
+  const yonetimAcik = finansVeYonetimYetkisi(rol);
+
+  return [
+    { href: "/dashboard", label: "Genel Bakış", icon: LayoutDashboard, goster: true },
+    { href: "/isler", label: "İşler", icon: ClipboardList, goster: true },
+    { href: "/musteriler", label: "Müşteriler", icon: Users, goster: true },
+    { href: "/araclar", label: "Araçlar", icon: Car, goster: true },
+    { href: "/randevular", label: "Randevular", icon: CalendarClock, goster: true },
+    { href: "/borc-defteri", label: "Borç Defteri", icon: Wallet, goster: yonetimAcik },
+    { href: "/garaj", label: "Plaka Sorgula", icon: Search, goster: true },
+    { href: "/planlar", label: "Planlar", icon: Crown, goster: yonetimAcik },
+    {
+      href: "/ayarlar",
+      label: yonetimAcik ? "Ayarlar" : "Profilim",
+      icon: yonetimAcik ? Settings : UserCircle,
+      goster: true,
+    },
+  ].filter((item) => item.goster);
+}
 
 function NavLink({
   href,
@@ -64,16 +75,29 @@ function NavLink({
   );
 }
 
-export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
+export function Sidebar({
+  isAdmin = false,
+  rol = "CALISAN",
+}: {
+  isAdmin?: boolean;
+  rol?: string;
+}) {
   return (
     <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 h-full">
-      <SidebarContent isAdmin={isAdmin} />
+      <SidebarContent isAdmin={isAdmin} rol={rol} />
     </aside>
   );
 }
 
-export function MobileSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
+export function MobileSidebar({
+  isAdmin = false,
+  rol = "CALISAN",
+}: {
+  isAdmin?: boolean;
+  rol?: string;
+}) {
   const [open, setOpen] = useState(false);
+  const items = getNavItems(rol);
 
   return (
     <>
@@ -102,10 +126,12 @@ export function MobileSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
               </button>
             </div>
             <div className="p-3 flex flex-col gap-1">
-              {navItems.map((item) => (
+              {items.map((item) => (
                 <NavLink
                   key={item.href}
-                  {...item}
+                  href={item.href}
+                  label={item.label}
+                  icon={item.icon}
                   onClick={() => setOpen(false)}
                 />
               ))}
@@ -125,15 +151,27 @@ export function MobileSidebar({ isAdmin = false }: { isAdmin?: boolean }) {
   );
 }
 
-function SidebarContent({ isAdmin = false }: { isAdmin?: boolean }) {
+function SidebarContent({
+  isAdmin = false,
+  rol = "CALISAN",
+}: {
+  isAdmin?: boolean;
+  rol?: string;
+}) {
+  const items = getNavItems(rol);
   return (
     <>
       <div className="p-4 border-b border-zinc-200 dark:border-zinc-800">
         <TakoraLogo />
       </div>
       <nav className="flex-1 p-3 flex flex-col gap-1 overflow-y-auto">
-        {navItems.map((item) => (
-          <NavLink key={item.href} {...item} />
+        {items.map((item) => (
+          <NavLink
+            key={item.href}
+            href={item.href}
+            label={item.label}
+            icon={item.icon}
+          />
         ))}
         {isAdmin && (
           <NavLink href="/admin" label="Süper Admin" icon={ShieldAlert} />

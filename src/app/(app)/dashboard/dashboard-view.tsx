@@ -57,12 +57,14 @@ interface Props {
   kullaniciAdi: string;
   isler: IsDetay[];
   hatirlatmalar?: HatirlatmaItem[];
+  rol?: string;
 }
 
 export function DashboardView({
   kullaniciAdi,
   isler,
   hatirlatmalar = [],
+  rol = "CALISAN",
 }: Props) {
   const router = useRouter();
   const [seciliId, setSeciliId] = useState<string | null>(null);
@@ -113,7 +115,7 @@ export function DashboardView({
       <div>
         <h2 className="text-sm font-medium text-zinc-500 mb-3">Hızlı İşlemler</h2>
         <div className="flex flex-wrap gap-2.5">
-          <YeniIsDialog trigger={<Button variant="default" size="sm"><Plus className="h-4 w-4" />Yeni İş Aç</Button>} />
+          <YeniIsDialog rol={rol} trigger={<Button variant="default" size="sm"><Plus className="h-4 w-4" />Yeni İş Aç</Button>} />
           <YeniMusteriDialog trigger={<Button variant="outline" size="sm"><UserPlus className="h-4 w-4" />Müşteri Ekle</Button>} />
           <YeniAracDialog trigger={<Button variant="outline" size="sm"><Car className="h-4 w-4" />Araç Ekle</Button>} />
           <YeniRandevuDialog trigger={<Button variant="outline" size="sm"><CalendarClock className="h-4 w-4" />Randevu Oluştur</Button>} />
@@ -222,7 +224,7 @@ export function DashboardView({
                 İlk iş kaydını oluşturmak için &quot;Yeni İş Aç&quot; butonunu kullanın.
               </p>
               <div className="mt-4">
-                <YeniIsDialog trigger={<Button size="sm"><Plus className="h-4 w-4" />Yeni İş Oluştur</Button>} />
+                <YeniIsDialog rol={rol} trigger={<Button size="sm"><Plus className="h-4 w-4" />Yeni İş Oluştur</Button>} />
               </div>
             </div>
           ) : (
@@ -271,6 +273,7 @@ export function DashboardView({
 
       <IsDetayDialog
         isKaydi={seciliIs}
+        rol={rol}
         open={Boolean(seciliIs)}
         onOpenChange={(acik) => {
           if (!acik) setSeciliId(null);

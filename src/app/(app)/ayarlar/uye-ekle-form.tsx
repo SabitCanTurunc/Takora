@@ -4,9 +4,10 @@ import { useActionState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { ROL_BILGILERI } from "@/lib/roller";
 import { uyeEkleState, type UyeEkleSonuc } from "./actions";
 
-export function UyeEkleForm() {
+export function UyeEkleForm({ isSahip = false }: { isSahip?: boolean }) {
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [durum, formAction, bekliyor] = useActionState<UyeEkleSonuc, FormData>(
@@ -18,7 +19,7 @@ export function UyeEkleForm() {
     if (!durum) return;
     if ("hata" in durum) {
       toast({
-        baslik: "Üye eklenemedi",
+        baslik: "Personel eklenemedi",
         aciklama: durum.hata,
         varyant: "hata",
       });
@@ -26,8 +27,8 @@ export function UyeEkleForm() {
     }
     formRef.current?.reset();
     toast({
-      baslik: "Üye eklendi",
-      aciklama: "Yeni ekip üyesi işletmeye bağlandı.",
+      baslik: "Personel eklendi",
+      aciklama: "Yeni ekip üyesi seçilen yetkiyle işletmeye bağlandı.",
       varyant: "basari",
     });
   }, [durum, toast]);
@@ -40,14 +41,14 @@ export function UyeEkleForm() {
     >
       <div>
         <h3 className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-          Yeni Üye / Çalışan Ekle
+          Yeni Personel / Ekip Üyesi Ekle
         </h3>
         <p className="text-xs text-zinc-500 mt-0.5">
-          Kullanıcı zaten kayıtlıysa yalnızca e-posta yeterlidir. Kayıtlı değilse Ad Soyad ve Geçici Şifre girerek doğrudan çalışan hesabı oluşturabilirsiniz.
+          Kullanıcı zaten kayıtlıysa yalnızca e-posta yeterlidir. Kayıtlı değilse Ad Soyad ve Geçici Şifre girerek doğrudan personel hesabı oluşturabilirsiniz.
         </p>
       </div>
       <Input
-        label="Kullanıcı E-postası"
+        label="Personel E-postası"
         name="email"
         type="email"
         placeholder="ornek@isletme.com"
@@ -68,20 +69,32 @@ export function UyeEkleForm() {
       </div>
       <div className="flex flex-col gap-1.5">
         <label className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-          Rol
+          Görev / Yetki Grubu
         </label>
         <select
           name="rol"
           className="flex h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
           defaultValue="CALISAN"
         >
-          <option value="CALISAN">Çalışan</option>
-          <option value="YONETICI">Yönetici</option>
+          <option value="CALISAN">
+            {ROL_BILGILERI.CALISAN.etiket} — İş aşaması, not ve fotoğraf takibi
+          </option>
+          <option value="OPERATOR">
+            {ROL_BILGILERI.OPERATOR.etiket} — Araç kabul, iş &amp; randevu takibi
+          </option>
+          <option value="YONETICI">
+            {ROL_BILGILERI.YONETICI.etiket} — Borç defteri, tahsilat ve personel yönetimi
+          </option>
+          {isSahip && (
+            <option value="SAHIP">
+              {ROL_BILGILERI.SAHIP.etiket} — Tam yetki
+            </option>
+          )}
         </select>
       </div>
       <div className="flex justify-end">
         <Button type="submit" size="sm" disabled={bekliyor}>
-          {bekliyor ? "Ekleniyor..." : "Üye Ekle"}
+          {bekliyor ? "Ekleniyor..." : "Personel Ekle"}
         </Button>
       </div>
     </form>

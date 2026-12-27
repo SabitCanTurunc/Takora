@@ -1,7 +1,8 @@
 import { auth } from "@/lib/auth";
 import type { Metadata } from "next";
 import { db } from "@/prisma/db";
-import { aktifIsletmeId } from "@/lib/tenant";
+import { aktifUyelik } from "@/lib/tenant";
+import { finansVeYonetimYetkisi, fiyatGormeYetkisi } from "@/lib/roller";
 import { formatNotTarih } from "@/lib/utils";
 import { yaklasanHatirlatmalariBul } from "@/lib/hatirlatma";
 import { DashboardView } from "./dashboard-view";
@@ -9,10 +10,14 @@ import { DashboardView } from "./dashboard-view";
 export const metadata: Metadata = { title: "Genel Bakış" };
 
 export default async function DashboardPage() {
-  const [session, isletmeId] = await Promise.all([
+  const [session, ctx] = await Promise.all([
     auth(),
-    aktifIsletmeId().catch(() => null),
+    aktifUyelik().catch(() => null),
   ]);
+  const isletmeId = ctx?.isletmeId ?? null;
+  const rol = ctx?.uyelik.rol ?? "CALISAN";
+  const finansAcik = finansVeYonetimYetkisi(rol);
+  const fiyatAcik = fiyatGormeYetkisi(rol);
   const kullaniciAdi = session?.user?.name?.split(" ")[0] || "Usta";
 
   const [isletme, islerUnordered, musteriler] = isletmeId
@@ -40,7 +45,7 @@ export default async function DashboardPage() {
     isIds.length > 0
       ? db.orm.public.IsFoto.where((f) => f.isId.in(isIds)).all()
       : Promise.resolve([]),
-    isIds.length > 0
+    finansAcik && isIds.length > 0
       ? db.orm.public.Odeme.where((o) => o.isId.in(isIds)).all()
       : Promise.resolve([]),
   ]);
@@ -55,6 +60,7 @@ export default async function DashboardPage() {
 
   const fotoMap = new Map<string, { id: string; key: string; tip?: string }[]>();
   for (const f of fotolar) {
+    if (!finansAcik && (f.tip || "FOTO") === "FATURA") continue;
     const list = fotoMap.get(f.isId) || [];
     list.push({ id: f.id, key: f.key, tip: f.tip });
     fotoMap.set(f.isId, list);
@@ -87,8 +93,8 @@ export default async function DashboardPage() {
         timeZone: "Europe/Istanbul",
       }),
       telefon: musteri?.telefon || undefined,
-      tahminiTutar: is.tahminiTutar,
-      gercekTutar: is.gercekTutar,
+      tahminiTutar: fiyatAcik ? is.tahminiTutar : null,
+      gercekTutar: finansAcik ? is.gercekTutar : null,
       km: is.km,
       aciklama: is.aciklama,
       odemeler: odemeMap.get(is.id) || [],
@@ -113,6 +119,7 @@ export default async function DashboardPage() {
       kullaniciAdi={kullaniciAdi}
       isler={isler}
       hatirlatmalar={hatirlatmalar}
+      rol={rol}
     />
   );
 }

@@ -6,7 +6,7 @@ import { aktifIsletmeId, yetkiKontrol } from "@/lib/tenant";
 import { bildirimOlustur } from "@/lib/bildirim";
 
 export async function borcOdemeEkle(musteriId: string, formData: FormData) {
-  await yetkiKontrol("CALISAN");
+  await yetkiKontrol("YONETICI");
   const isletmeId = await aktifIsletmeId();
 
   const musteri = await db.orm.public.Musteri.where({
@@ -73,7 +73,7 @@ export async function borcOdemeEkle(musteriId: string, formData: FormData) {
 }
 
 export async function borcOdemeGuncelle(odemeId: string, formData: FormData) {
-  await yetkiKontrol("CALISAN");
+  await yetkiKontrol("YONETICI");
   const isletmeId = await aktifIsletmeId();
 
   const odeme = await db.orm.public.Odeme.where({

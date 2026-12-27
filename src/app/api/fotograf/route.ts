@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { r2, R2_BUCKET } from "@/lib/r2";
 import { db } from "@/prisma/db";
-import { aktifUyelik, rolSeviyesi } from "@/lib/tenant";
+import { aktifUyelik } from "@/lib/tenant";
+import { finansVeYonetimYetkisi } from "@/lib/roller";
 import { auth } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
       const { isletmeId, uyelik } = await aktifUyelik();
       if (is.isletmeId === isletmeId) {
         if ((foto.tip || "FOTO") === "FATURA") {
-          yetkili = rolSeviyesi(uyelik.rol) >= rolSeviyesi("SAHIP");
+          yetkili = finansVeYonetimYetkisi(uyelik.rol);
         } else {
           yetkili = true;
         }

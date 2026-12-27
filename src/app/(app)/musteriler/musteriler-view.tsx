@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import dynamic from "next/dynamic";
 import type { IsDetay } from "@/components/dialogs/is-detay-dialog";
+import { finansVeYonetimYetkisi } from "@/lib/roller";
 import { musteriGuncelle, musteriSil } from "./actions";
 
 const YeniMusteriDialog = dynamic(() =>
@@ -52,9 +53,17 @@ interface Props {
   araclar: Arac[];
   isler: IsDetay[];
   odemeler: { id: string; musteriId: string; isId: string | null; tutar: number; tarih: string; notlar: string | null }[];
+  rol?: string;
 }
 
-export default function MusterilerView({ musteriler, araclar, isler, odemeler }: Props) {
+export default function MusterilerView({
+  musteriler,
+  araclar,
+  isler,
+  odemeler,
+  rol = "CALISAN",
+}: Props) {
+  const yonetimAcik = finansVeYonetimYetkisi(rol);
   const router = useRouter();
   const [seciliMusteriId, setSeciliMusteriId] = useState<string | null>(null);
   const [seciliIsId, setSeciliIsId] = useState<string | null>(null);
@@ -222,39 +231,40 @@ export default function MusterilerView({ musteriler, araclar, isler, odemeler }:
                     <Pencil className="h-3.5 w-3.5" />
                     {duzenleModu ? "İptal" : "Düzenle"}
                   </Button>
-                  {!silOnay ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="text-red-600 hover:text-red-700"
-                      onClick={() => setSilOnay(true)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="destructive"
-                      disabled={isPending}
-                      onClick={() => {
-                        startTransition(async () => {
-                          const res = await musteriSil(seciliMusteri.id);
-                          if (res?.hata) {
-                            setIslemHata(res.hata);
+                  {yonetimAcik &&
+                    (!silOnay ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="text-red-600 hover:text-red-700"
+                        onClick={() => setSilOnay(true)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        disabled={isPending}
+                        onClick={() => {
+                          startTransition(async () => {
+                            const res = await musteriSil(seciliMusteri.id);
+                            if (res?.hata) {
+                              setIslemHata(res.hata);
+                              setSilOnay(false);
+                              return;
+                            }
+                            setSeciliMusteriId(null);
                             setSilOnay(false);
-                            return;
-                          }
-                          setSeciliMusteriId(null);
-                          setSilOnay(false);
-                          router.refresh();
-                        });
-                      }}
-                    >
-                      Evet, Sil
-                    </Button>
-                  )}
+                            router.refresh();
+                          });
+                        }}
+                      >
+                        Evet, Sil
+                      </Button>
+                    ))}
                 </div>
               </div>
             </DialogHeader>
@@ -370,44 +380,45 @@ export default function MusterilerView({ musteriler, araclar, isler, odemeler }:
               )}
             </div>
 
-            {/* Borç Durumu */}
-            {(() => {
-              const toplam = musteriIsler.reduce((s, i) => s + (i.gercekTutar ?? i.tahminiTutar ?? 0), 0);
-              const musteriOdemeler = odemeler.filter((o) => o.musteriId === seciliMusteri.id);
-              const odenen = musteriOdemeler.reduce((s, o) => s + o.tutar, 0);
-              const kalan = toplam - odenen;
-              return (
-                <div className="mb-4">
-                  <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-2 flex items-center gap-2">
-                    <ClipboardList className="h-4 w-4" /> Borç Durumu
-                  </h3>
-                  <div className="grid grid-cols-3 gap-2 text-center mb-2">
-                    <div className="p-2 bg-zinc-50 dark:bg-zinc-800/60 rounded-lg">
-                      <span className="text-[10px] text-zinc-500 block">Toplam</span>
-                      <span className="text-sm font-semibold">{toplam.toLocaleString("tr-TR")} ₺</span>
+            {/* Borç Durumu — Yalnızca İşletme Sahibi ve Muhasebe */}
+            {yonetimAcik &&
+              (() => {
+                const toplam = musteriIsler.reduce((s, i) => s + (i.gercekTutar ?? i.tahminiTutar ?? 0), 0);
+                const musteriOdemeler = odemeler.filter((o) => o.musteriId === seciliMusteri.id);
+                const odenen = musteriOdemeler.reduce((s, o) => s + o.tutar, 0);
+                const kalan = toplam - odenen;
+                return (
+                  <div className="mb-4">
+                    <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 mb-2 flex items-center gap-2">
+                      <ClipboardList className="h-4 w-4" /> Borç Durumu
+                    </h3>
+                    <div className="grid grid-cols-3 gap-2 text-center mb-2">
+                      <div className="p-2 bg-zinc-50 dark:bg-zinc-800/60 rounded-lg">
+                        <span className="text-[10px] text-zinc-500 block">Toplam</span>
+                        <span className="text-sm font-semibold">{toplam.toLocaleString("tr-TR")} ₺</span>
+                      </div>
+                      <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                        <span className="text-[10px] text-zinc-500 block">Ödenen</span>
+                        <span className="text-sm font-semibold text-green-600">{odenen.toLocaleString("tr-TR")} ₺</span>
+                      </div>
+                      <div className="p-2 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                        <span className="text-[10px] text-zinc-500 block">Kalan</span>
+                        <span className="text-sm font-semibold text-red-600">{kalan.toLocaleString("tr-TR")} ₺</span>
+                      </div>
                     </div>
-                    <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                      <span className="text-[10px] text-zinc-500 block">Ödenen</span>
-                      <span className="text-sm font-semibold text-green-600">{odenen.toLocaleString("tr-TR")} ₺</span>
-                    </div>
-                    <div className="p-2 bg-red-50 dark:bg-red-900/20 rounded-lg">
-                      <span className="text-[10px] text-zinc-500 block">Kalan</span>
-                      <span className="text-sm font-semibold text-red-600">{kalan.toLocaleString("tr-TR")} ₺</span>
-                    </div>
+                    {musteriOdemeler.length > 0 && (
+                      <ul className="flex flex-col gap-1">
+                        {musteriOdemeler.map((o) => (
+                          <li key={o.id} className="text-xs flex justify-between p-2 bg-zinc-50 dark:bg-zinc-800/40 rounded-lg">
+                            <span>{o.tutar.toLocaleString("tr-TR")} ₺ {o.notlar ? `— ${o.notlar}` : ""}</span>
+                            <span className="text-zinc-400">{o.tarih}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                  {musteriOdemeler.length > 0 && (
-                    <ul className="flex flex-col gap-1">
-                      {musteriOdemeler.map((o) => (
-                        <li key={o.id} className="text-xs flex justify-between p-2 bg-zinc-50 dark:bg-zinc-800/40 rounded-lg">
-                          <span>{o.tutar.toLocaleString("tr-TR")} ₺ {o.notlar ? `— ${o.notlar}` : ""}</span>
-                          <span className="text-zinc-400">{o.tarih}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              );
-            })()}
+                );
+              })()}
 
             {/* İş Geçmişi */}
             <div>
@@ -446,6 +457,7 @@ export default function MusterilerView({ musteriler, araclar, isler, odemeler }:
 
       <IsDetayDialog
         isKaydi={seciliIs}
+        rol={rol}
         open={Boolean(seciliIs)}
         onOpenChange={(acik) => {
           if (!acik) setSeciliIsId(null);

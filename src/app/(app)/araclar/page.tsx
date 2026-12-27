@@ -1,16 +1,23 @@
 import { db } from "@/prisma/db";
-import { aktifIsletmeId } from "@/lib/tenant";
+import { aktifUyelik } from "@/lib/tenant";
+import { finansVeYonetimYetkisi, fiyatGormeYetkisi } from "@/lib/roller";
 import { formatNotTarih } from "@/lib/utils";
 import type { AsamaTipi } from "@/types/isler";
 import AraclarView from "./araclar-view";
 
 export default async function AraclarPage() {
   let isletmeId: string | null = null;
+  let rol = "CALISAN";
   try {
-    isletmeId = await aktifIsletmeId();
+    const ctx = await aktifUyelik();
+    isletmeId = ctx.isletmeId;
+    rol = ctx.uyelik.rol;
   } catch {
     isletmeId = null;
   }
+
+  const finansAcik = finansVeYonetimYetkisi(rol);
+  const fiyatAcik = fiyatGormeYetkisi(rol);
 
   const [musterilerRaw, islerUnordered] = isletmeId
     ? await Promise.all([
@@ -30,7 +37,7 @@ export default async function AraclarPage() {
     isletmeId && musteriIds.length > 0
       ? db.orm.public.Arac.where((a) => a.musteriId.in(musteriIds)).all()
       : Promise.resolve([]),
-    isIds.length > 0
+    finansAcik && isIds.length > 0
       ? db.orm.public.Odeme.where((o) => o.isId.in(isIds)).all()
       : Promise.resolve([]),
     isIds.length > 0
@@ -84,6 +91,7 @@ export default async function AraclarPage() {
 
   const fotoMap = new Map<string, { id: string; key: string; tip?: string }[]>();
   for (const f of fotolarRaw) {
+    if (!finansAcik && (f.tip || "FOTO") === "FATURA") continue;
     const list = fotoMap.get(f.isId) || [];
     list.push({ id: f.id, key: f.key, tip: f.tip });
     fotoMap.set(f.isId, list);
@@ -104,8 +112,8 @@ export default async function AraclarPage() {
       plaka: arac?.plaka || undefined,
       markaModel: [arac?.marka, arac?.model].filter(Boolean).join(" ") || undefined,
       telefon: musteri?.telefon || undefined,
-      tahminiTutar: is.tahminiTutar,
-      gercekTutar: is.gercekTutar,
+      tahminiTutar: fiyatAcik ? is.tahminiTutar : null,
+      gercekTutar: finansAcik ? is.gercekTutar : null,
       km: is.km,
       aciklama: is.aciklama,
       notlar: notMap.get(is.id) || [],
@@ -123,6 +131,7 @@ export default async function AraclarPage() {
       araclar={araclar}
       musteriler={musteriler}
       isler={isler}
+      rol={rol}
     />
   );
 }

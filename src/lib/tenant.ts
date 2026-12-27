@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { auth } from "@/lib/auth";
 import { db } from "@/prisma/db";
-import { rolSeviyesi } from "./roller";
+import { rolSeviyesi, type IsletmeRolTipi } from "./roller";
 import { adminMi, destekIsletmeIdGetir } from "./admin";
 
 export const aktifUyelik = cache(async () => {
@@ -72,7 +72,7 @@ export const aktifIsletmeId = cache(async () => {
 
 export { rolSeviyesi };
 
-export async function yetkiKontrol(minRol: "CALISAN" | "YONETICI" | "SAHIP") {
+export async function yetkiKontrol(minRol: IsletmeRolTipi) {
   const { uyelik } = await aktifUyelik();
   if (rolSeviyesi(uyelik.rol) < rolSeviyesi(minRol)) {
     throw new Error("Bu işlem için yetkiniz yok.");

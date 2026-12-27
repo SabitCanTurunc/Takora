@@ -20,6 +20,7 @@ import {
   aktifYetkiVePlanGetir,
 } from "@/app/(app)/isler/actions";
 import { formatPara } from "@/lib/utils";
+import { finansVeYonetimYetkisi, fiyatGormeYetkisi } from "@/lib/roller";
 import type { AsamaTipi, IsDetay } from "@/types/isler";
 import { Phone, Car, Trash2, Pencil } from "lucide-react";
 import { TakipVeWhatsappSection } from "./is-detay/takip-ve-whatsapp-section";
@@ -33,6 +34,7 @@ interface Props {
   isKaydi: IsDetay | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  rol?: string;
 }
 
 const asamaBadge: Record<
@@ -46,7 +48,7 @@ const asamaBadge: Record<
   IPTAL: { label: "İptal Edildi", variant: "warning" },
 };
 
-export function IsDetayDialog({ isKaydi, open, onOpenChange }: Props) {
+export function IsDetayDialog({ isKaydi, open, onOpenChange, rol }: Props) {
   if (!isKaydi || !open) return null;
   return (
     <IsDetayDialogIcerik
@@ -54,6 +56,7 @@ export function IsDetayDialog({ isKaydi, open, onOpenChange }: Props) {
       isKaydi={isKaydi}
       open={open}
       onOpenChange={onOpenChange}
+      baslangicRol={rol}
     />
   );
 }
@@ -62,14 +65,16 @@ function IsDetayDialogIcerik({
   isKaydi,
   open,
   onOpenChange,
+  baslangicRol,
 }: {
   isKaydi: IsDetay;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  baslangicRol?: string;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [rol, setRol] = useState<string | null>(null);
+  const [rol, setRol] = useState<string | null>(baslangicRol ?? null);
   const [faturaYukleme, setFaturaYukleme] = useState(false);
   const [duzenleModu, setDuzenleModu] = useState(false);
   const [silOnay, setSilOnay] = useState(false);
@@ -90,6 +95,9 @@ function IsDetayDialogIcerik({
     };
   }, []);
 
+  const etkinRol = rol ?? baslangicRol ?? "CALISAN";
+  const finansAcik = finansVeYonetimYetkisi(etkinRol);
+  const fiyatAcik = fiyatGormeYetkisi(etkinRol);
   const musteriAd = isKaydi.musteriAd || isKaydi.musteri || "Müşteri";
   const badge = asamaBadge[isKaydi.asama];
 
@@ -126,7 +134,7 @@ function IsDetayDialogIcerik({
               >
                 <Pencil className="h-3.5 w-3.5" />
               </Button>
-              {(rol === "SAHIP" || rol === "YONETICI") &&
+              {finansAcik &&
                 (!silOnay ? (
                   <Button
                     type="button"
@@ -194,13 +202,15 @@ function IsDetayDialogIcerik({
               defaultValue={isKaydi.baslik}
               required
             />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input
-                name="tahminiTutar"
-                label="Tahmini Tutar (₺)"
-                type="number"
-                defaultValue={isKaydi.tahminiTutar ?? ""}
-              />
+            <div className={`grid grid-cols-1 ${fiyatAcik ? "sm:grid-cols-2" : ""} gap-3`}>
+              {fiyatAcik && (
+                <Input
+                  name="tahminiTutar"
+                  label="Tahmini Tutar (₺)"
+                  type="number"
+                  defaultValue={isKaydi.tahminiTutar ?? ""}
+                />
+              )}
               <Input
                 name="km"
                 label="Kilometre"
@@ -288,18 +298,20 @@ function IsDetayDialogIcerik({
 
           <div className="p-3 border border-zinc-200 dark:border-zinc-800 rounded-lg">
             <span className="text-xs text-zinc-500 block mb-1">
-              Araç & Tutar
+              {fiyatAcik ? "Araç & Tutar" : "Araç Bilgisi"}
             </span>
             <div className="flex items-center gap-1.5 font-semibold text-zinc-900 dark:text-white">
               <Car className="h-3.5 w-3.5 text-zinc-500" />
               <span>{isKaydi.plaka || "Plaka Belirtilmedi"}</span>
             </div>
-            <p className="text-xs text-zinc-500 mt-1">
-              Tahmini:{" "}
-              {isKaydi.tahminiTutar
-                ? formatPara(isKaydi.tahminiTutar)
-                : "Belirtilmedi"}
-            </p>
+            {fiyatAcik && (
+              <p className="text-xs text-zinc-500 mt-1">
+                Tahmini:{" "}
+                {isKaydi.tahminiTutar
+                  ? formatPara(isKaydi.tahminiTutar)
+                  : "Belirtilmedi"}
+              </p>
+            )}
             {isKaydi.km != null && (
               <p className="text-xs text-zinc-500 mt-1">
                 Kilometre: {isKaydi.km.toLocaleString("tr-TR")} km
@@ -324,6 +336,7 @@ function IsDetayDialogIcerik({
           baslik={isKaydi.baslik}
           telefon={isKaydi.telefon}
           takipToken={isKaydi.takipToken}
+          yonetimYetkisi={fiyatAcik}
         />
 
         <FotoSection
@@ -332,7 +345,7 @@ function IsDetayDialogIcerik({
           fotolar={isKaydi.fotolar || []}
         />
 
-        {rol === "SAHIP" && (
+        {finansAcik && (
           <FotoSection
             isId={isKaydi.id}
             tip="FATURA"
@@ -341,12 +354,14 @@ function IsDetayDialogIcerik({
           />
         )}
 
-        <OdemeSection
-          isId={isKaydi.id}
-          tahminiTutar={isKaydi.tahminiTutar}
-          gercekTutar={isKaydi.gercekTutar}
-          odemeler={isKaydi.odemeler || []}
-        />
+        {finansAcik && (
+          <OdemeSection
+            isId={isKaydi.id}
+            tahminiTutar={isKaydi.tahminiTutar}
+            gercekTutar={isKaydi.gercekTutar}
+            odemeler={isKaydi.odemeler || []}
+          />
+        )}
 
         <NotlarSection isId={isKaydi.id} notlar={isKaydi.notlar} />
       </DialogContent>

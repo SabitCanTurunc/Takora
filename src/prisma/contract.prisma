@@ -113,6 +113,7 @@ model IsletmeUye {
 enum IsletmeRol {
   SAHIP
   YONETICI
+  OPERATOR
   CALISAN
 }
 

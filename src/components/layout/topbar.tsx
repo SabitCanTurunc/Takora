@@ -6,18 +6,20 @@ import { MobileSidebar, TakoraLogo } from "./sidebar";
 import { Button } from "@/components/ui/button";
 import { LogOut, ShieldAlert } from "lucide-react";
 import { cikisYap } from "@/app/(app)/actions";
+import { rolKisaEtiketi } from "@/lib/roller";
 import { BildirimMenu } from "./bildirim-menu";
 
 interface TopbarProps {
   session: Session | null;
   isAdmin?: boolean;
+  rol?: string;
 }
 
-export function Topbar({ session, isAdmin = false }: TopbarProps) {
+export function Topbar({ session, isAdmin = false, rol = "CALISAN" }: TopbarProps) {
   return (
     <header className="h-14 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 flex items-center px-4 gap-3 shrink-0">
       <div className="flex items-center gap-2 lg:hidden">
-        <MobileSidebar isAdmin={isAdmin} />
+        <MobileSidebar isAdmin={isAdmin} rol={rol} />
         <TakoraLogo />
       </div>
 
@@ -37,11 +39,14 @@ export function Topbar({ session, isAdmin = false }: TopbarProps) {
           <div className="flex items-center gap-2">
             <Link
               href="/ayarlar#profil"
-              className="flex items-center gap-1.5 text-sm font-medium text-zinc-900 dark:text-white hover:underline"
-              title="Ayarlar ve Profilim"
+              className="flex items-center gap-2 text-sm font-medium text-zinc-900 dark:text-white hover:underline"
+              title="Profilim"
             >
               <span className="hidden sm:inline leading-none">
                 {session.user.name || session.user.email}
+              </span>
+              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                {rolKisaEtiketi(rol)}
               </span>
             </Link>
             <form action={cikisYap}>

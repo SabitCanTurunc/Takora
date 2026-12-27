@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import dynamic from "next/dynamic";
 import { Input } from "@/components/ui/input";
 import { whatsappLinkOlustur } from "@/lib/hatirlatma";
+import { finansVeYonetimYetkisi } from "@/lib/roller";
 import { randevuDurumGuncelle, randevuGuncelle, randevuSil, randevuyuIseCevir } from "./actions";
 
 const YeniRandevuDialog = dynamic(() =>
@@ -38,10 +39,13 @@ const durumBadge: Record<
 export default function RandevularView({
   randevular,
   isletmeAd = "Takora Servis",
+  rol = "CALISAN",
 }: {
   randevular: RandevuItem[];
   isletmeAd?: string;
+  rol?: string;
 }) {
+  const yonetimAcik = finansVeYonetimYetkisi(rol);
   const router = useRouter();
   const [filtre, setFiltre] = useState<string>("TUMU");
   const [duzenleId, setDuzenleId] = useState<string | null>(null);
@@ -285,7 +289,7 @@ export default function RandevularView({
                       </Button>
                     )}
 
-                    {silOnayId !== r.id ? (
+                    {yonetimAcik && (silOnayId !== r.id ? (
                     <Button
                       type="button"
                       size="sm"
@@ -326,7 +330,7 @@ export default function RandevularView({
                         İptal
                       </Button>
                     </div>
-                  )}
+                  ))}
                   </div>
                 </div>
               </Card>

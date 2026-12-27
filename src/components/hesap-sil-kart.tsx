@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { hesabimiSil } from "@/app/actions/hesap";
 
-export function HesapSilKart() {
+export function HesapSilKart({ sifreVarMi = true }: { sifreVarMi?: boolean }) {
   const [acik, setAcik] = useState(false);
   const [password, setPassword] = useState("");
   const [onay, setOnay] = useState("");
@@ -59,15 +59,17 @@ export function HesapSilKart() {
         onSubmit={handleSubmit}
         className="mt-3 pt-3 border-t border-red-200 dark:border-red-900/40 flex flex-col gap-3"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Input
-            label="Mevcut Şifreniz"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Şifrenizi girin"
-            required
-          />
+        <div className={`grid grid-cols-1 ${sifreVarMi ? "sm:grid-cols-2" : ""} gap-3`}>
+          {sifreVarMi && (
+            <Input
+              label="Mevcut Şifreniz"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Şifrenizi girin"
+              required
+            />
+          )}
           <Input
             label="Onay için SIL yazın"
             type="text"

@@ -14,6 +14,7 @@ import { ocrLimitKontrol } from "@/lib/ocr-limit";
 import { planBilgisi } from "@/lib/planlar";
 import { aktifIsBul, asamaEtiketi } from "@/lib/isler";
 import { bildirimOlustur } from "@/lib/bildirim";
+import { fiyatGormeYetkisi } from "@/lib/roller";
 
 type IsAsama =
   | "BEKLIYOR"
@@ -100,7 +101,7 @@ async function aracBulVeyaOlustur(
 }
 
 export async function isEkle(formData: FormData) {
-  await yetkiKontrol("CALISAN");
+  const uye = await yetkiKontrol("CALISAN");
   const isletmeId = await aktifIsletmeId();
 
   const baslik = String(formData.get("baslik") || "").trim();
@@ -174,7 +175,10 @@ export async function isEkle(formData: FormData) {
     baslik,
     aciklama: aciklama || null,
     asama,
-    tahminiTutar: tahminiTutarRaw ? Number(tahminiTutarRaw) : null,
+    tahminiTutar:
+      fiyatGormeYetkisi(uye.rol) && tahminiTutarRaw
+        ? Number(tahminiTutarRaw)
+        : null,
     km: kmRaw ? Number(kmRaw) : null,
     sonrakiBakimTarihi: sonrakiBakimRaw ? new Date(sonrakiBakimRaw) : null,
   });
@@ -244,7 +248,7 @@ export async function isAsamaGuncelle(isId: string, asama: IsAsama) {
 }
 
 export async function isGuncelle(isId: string, formData: FormData) {
-  await yetkiKontrol("CALISAN");
+  const uye = await yetkiKontrol("CALISAN");
   const isletmeId = await aktifIsletmeId();
   const is = await isTenantDogrula(isId, isletmeId);
   if (!is) return { hata: "İş bulunamadı." };
@@ -266,7 +270,9 @@ export async function isGuncelle(isId: string, formData: FormData) {
   await db.orm.public.Is.where({ id: isId }).update({
     baslik,
     aciklama: aciklama || null,
-    tahminiTutar: tahminiTutarRaw ? Number(tahminiTutarRaw) : null,
+    ...(fiyatGormeYetkisi(uye.rol)
+      ? { tahminiTutar: tahminiTutarRaw ? Number(tahminiTutarRaw) : null }
+      : {}),
     km: kmRaw ? Number(kmRaw) : null,
     sonrakiBakimTarihi: yeniBakimTarihi,
     ...(bakimDegisti ? { bakimHatirlatmaGonderildiAt: null } : {}),
@@ -336,7 +342,7 @@ export async function isNotEkle(isId: string, icerik: string) {
 }
 
 export async function takipLinkiOlustur(isId: string) {
-  await yetkiKontrol("YONETICI");
+  await yetkiKontrol("OPERATOR");
   const isletmeId = await aktifIsletmeId();
   const is = await isTenantDogrula(isId, isletmeId);
   if (!is) throw new Error("İş bulunamadı.");
@@ -352,7 +358,7 @@ export async function takipLinkiOlustur(isId: string) {
 }
 
 export async function takipLinkiIptal(isId: string) {
-  await yetkiKontrol("YONETICI");
+  await yetkiKontrol("OPERATOR");
   const isletmeId = await aktifIsletmeId();
   const is = await isTenantDogrula(isId, isletmeId);
   if (!is) return { hata: "İş bulunamadı." };
@@ -364,7 +370,7 @@ export async function takipLinkiIptal(isId: string) {
 export async function fotoEkle(isId: string, formData: FormData) {
   const tip = String(formData.get("tip") || "FOTO").trim();
   if (tip === "FATURA") {
-    await yetkiKontrol("SAHIP");
+    await yetkiKontrol("YONETICI");
   } else {
     await yetkiKontrol("CALISAN");
   }
@@ -561,7 +567,7 @@ export async function fotoSil(isId: string, fotoId: string) {
   if (!foto) return { hata: "Fotoğraf bulunamadı." };
 
   if ((foto.tip || "FOTO") === "FATURA") {
-    await yetkiKontrol("SAHIP");
+    await yetkiKontrol("YONETICI");
   } else {
     await yetkiKontrol("CALISAN");
   }
@@ -628,7 +634,7 @@ export async function plakaOcr(formData: FormData) {
 }
 
 export async function odemeEkle(isId: string, formData: FormData) {
-  await yetkiKontrol("CALISAN");
+  await yetkiKontrol("YONETICI");
   const isletmeId = await aktifIsletmeId();
 
   const is = await isTenantDogrula(isId, isletmeId);
@@ -684,7 +690,7 @@ export async function odemeEkle(isId: string, formData: FormData) {
 }
 
 export async function isToplamGuncelle(isId: string, formData: FormData) {
-  await yetkiKontrol("CALISAN");
+  await yetkiKontrol("YONETICI");
   const isletmeId = await aktifIsletmeId();
   const is = await isTenantDogrula(isId, isletmeId);
   if (!is) return { hata: "İş bulunamadı." };
@@ -698,7 +704,7 @@ export async function isToplamGuncelle(isId: string, formData: FormData) {
 }
 
 export async function odemeSil(odemeId: string) {
-  await yetkiKontrol("CALISAN");
+  await yetkiKontrol("YONETICI");
   const isletmeId = await aktifIsletmeId();
   const odeme = await db.orm.public.Odeme.where({ id: odemeId, isletmeId }).first();
   if (!odeme) return { hata: "Ödeme bulunamadı." };

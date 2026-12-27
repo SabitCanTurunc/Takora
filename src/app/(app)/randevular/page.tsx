@@ -1,11 +1,14 @@
 import { db } from "@/prisma/db";
-import { aktifIsletmeId } from "@/lib/tenant";
+import { aktifUyelik } from "@/lib/tenant";
 import RandevularView, { type RandevuItem } from "./randevular-view";
 
 export default async function RandevularPage() {
   let isletmeId: string | null = null;
+  let rol = "CALISAN";
   try {
-    isletmeId = await aktifIsletmeId();
+    const ctx = await aktifUyelik();
+    isletmeId = ctx.isletmeId;
+    rol = ctx.uyelik.rol;
   } catch {
     isletmeId = null;
   }
@@ -41,6 +44,7 @@ export default async function RandevularPage() {
     <RandevularView
       randevular={randevular}
       isletmeAd={isletme?.ad || "Takora Servis"}
+      rol={rol}
     />
   );
 }
