@@ -1,27 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
-
-function aboneNoCikar(tel: string): string {
-  let digits = tel.replace(/\D/g, "");
-  if (digits.startsWith("90") && digits.length > 10) {
-    digits = digits.slice(2);
-  }
-  if (digits.startsWith("0")) {
-    digits = digits.slice(1);
-  }
-  return digits.slice(0, 10);
-}
-
-function aboneNoFormatla(digits: string): string {
-  const d = digits.slice(0, 10);
-  const p1 = d.slice(0, 3);
-  const p2 = d.slice(3, 6);
-  const p3 = d.slice(6, 8);
-  const p4 = d.slice(8, 10);
-  return [p1, p2, p3, p4].filter(Boolean).join(" ");
-}
+import { cn, telefonAboneNo, formatAboneNo } from "@/lib/utils";
 
 export interface TelefonInputProps {
   label?: string;
@@ -57,20 +37,35 @@ export function TelefonInput({
   const inputId = id || label?.toLowerCase().replace(/\s+/g, "-") || "telefon";
   const isControlled = value !== undefined;
   const [internalDigits, setInternalDigits] = React.useState(() =>
-    aboneNoCikar(defaultValue)
+    telefonAboneNo(defaultValue)
   );
 
-  const digits = isControlled ? aboneNoCikar(value) : internalDigits;
-  const displayValue = aboneNoFormatla(digits);
+  const digits = isControlled ? telefonAboneNo(value) : internalDigits;
+  const displayValue = formatAboneNo(digits);
   const fullValue = digits.length > 0 ? `+90 ${displayValue}` : "";
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const nextDigits = aboneNoCikar(e.target.value);
+    const raw = e.target.value;
+    let nextDigits = telefonAboneNo(raw);
+
+    const inputType = (e.nativeEvent as InputEvent | undefined)?.inputType;
+    if (
+      inputType === "deleteContentBackward" &&
+      raw.length === displayValue.length - 1 &&
+      nextDigits === digits
+    ) {
+      const caret = e.target.selectionStart ?? raw.length;
+      const digitIdx = raw.slice(0, caret).replace(/\D/g, "").length - 1;
+      if (digitIdx >= 0) {
+        nextDigits = digits.slice(0, digitIdx) + digits.slice(digitIdx + 1);
+      }
+    }
+
     if (!isControlled) {
       setInternalDigits(nextDigits);
     }
     const nextFormatted =
-      nextDigits.length > 0 ? `+90 ${aboneNoFormatla(nextDigits)}` : "";
+      nextDigits.length > 0 ? `+90 ${formatAboneNo(nextDigits)}` : "";
     onValueChange?.(nextFormatted);
   }
 

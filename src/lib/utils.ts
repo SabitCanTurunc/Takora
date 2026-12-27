@@ -64,10 +64,20 @@ export function formatTelefon(tel: string): string {
 
 /** Türk telefon numarasından 10 haneli abone numarasını çıkarır */
 export function telefonAboneNo(tel: string): string {
-  let digits = tel.replace(/\D/g, "");
-  if (digits.startsWith("90") && digits.length > 10) {
-    digits = digits.slice(2);
+  const cleaned = tel.replace(/^[^\d+]+/, "");
+  let digits: string;
+
+  if (/^\+\s*90/.test(cleaned)) {
+    digits = cleaned.replace(/^\+\s*90/, "").replace(/\D/g, "");
+  } else if (cleaned.startsWith("0090")) {
+    digits = cleaned.slice(4).replace(/\D/g, "");
+  } else {
+    digits = cleaned.replace(/\D/g, "");
+    if (digits.startsWith("90") && digits.length > 10) {
+      digits = digits.slice(2);
+    }
   }
+
   if (digits.startsWith("0")) {
     digits = digits.slice(1);
   }

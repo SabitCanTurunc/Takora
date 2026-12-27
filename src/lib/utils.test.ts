@@ -31,10 +31,24 @@ describe("utils", () => {
     expect(sonuc).toContain("10:30");
   });
 
-  it("telefonAboneNo baştaki 0 veya +90 ekini temizler", () => {
+  it("telefonAboneNo baştaki 0, 0090 veya +90 ekini temizler", () => {
     expect(telefonAboneNo("0532 123 45 67")).toBe("5321234567");
     expect(telefonAboneNo("+90 532 123 45 67")).toBe("5321234567");
+    expect(telefonAboneNo("0090 532 123 45 67")).toBe("5321234567");
+    expect(telefonAboneNo("905321234567")).toBe("5321234567");
     expect(telefonAboneNo("5321234567")).toBe("5321234567");
+  });
+
+  it("telefonAboneNo kısmi +90 numaralarını silerken başa 90 eklemez", () => {
+    // 10 haneden tek tek silinirken her adımda +90 öneki doğru ayrıştırılmalı
+    const tam = "1231232323";
+    for (let len = tam.length; len >= 1; len--) {
+      const kismi = tam.slice(0, len);
+      const formatted = `+90 ${formatAboneNo(kismi)}`;
+      expect(telefonAboneNo(formatted)).toBe(kismi);
+    }
+    expect(telefonAboneNo("+90")).toBe("");
+    expect(telefonAboneNo("+90 ")).toBe("");
   });
 
   it("formatAboneNo numarayı boşluklarla biçimler", () => {
