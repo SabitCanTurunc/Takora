@@ -62,6 +62,27 @@ export async function destekModundanCik() {
   redirect("/admin");
 }
 
+export async function kendiAtolyemeDon() {
+  const session = await superAdminKontrol();
+  const mevcutIsletmeId = await destekIsletmeIdGetir();
+
+  if (mevcutIsletmeId) {
+    const store = await cookies();
+    store.delete(DESTEK_COOKIE_ADI);
+
+    await logYaz({
+      isletmeId: mevcutIsletmeId,
+      userId: session.user.id ?? null,
+      impersonatorId: session.user.id ?? null,
+      eylem: "DESTEK_MODU_BITTI",
+      hedefTip: "ISLETME",
+      hedefId: mevcutIsletmeId,
+    });
+  }
+
+  redirect("/dashboard");
+}
+
 export async function isletmePlanGuncelle(formData: FormData) {
   const session = await superAdminKontrol();
   const isletmeId = String(formData.get("isletmeId") || "").trim();

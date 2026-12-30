@@ -44,7 +44,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         />
 
         <div className="relative z-10 flex items-center justify-between">
-          <TakoraLogo href="/giris" invertText />
+          <TakoraLogo href="/" invertText />
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-zinc-300">
             <ShieldCheck className="h-3.5 w-3.5 text-amber-400" />
             Yeni Nesil Servis &amp; Araç Platformu
@@ -97,7 +97,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       {/* Sağ Form Alanı */}
       <div className="flex flex-col min-h-dvh justify-between px-4 py-6 sm:px-8">
         <div className="flex items-center justify-center lg:hidden pt-2">
-          <TakoraLogo href="/giris" />
+          <TakoraLogo href="/" />
         </div>
         <div className="hidden lg:block" />
 

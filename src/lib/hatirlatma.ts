@@ -1,6 +1,6 @@
 import { telefonAboneNo } from "./utils";
 
-export type HatirlatmaTipi = "BAKIM" | "MUAYENE";
+export type HatirlatmaTipi = "BAKIM" | "MUAYENE" | "ZIYARET";
 
 export type HatirlatmaItem = {
   id: string;
@@ -9,6 +9,7 @@ export type HatirlatmaItem = {
   tarih: string; // YYYY-MM-DD
   tarihLabel: string;
   kalanGun: number; // negatif = gecikmiş
+  gecenGun?: number; // ZIYARET tipi için son ziyaretten beri geçen gün
   musteriAd: string;
   telefon: string | null;
   plaka: string | null;
@@ -22,6 +23,9 @@ type IsInput = {
   baslik: string;
   musteriId: string | null;
   aracId: string | null;
+  asama?: string | null;
+  createdAt?: Date | string | null;
+  teslimTarihi?: Date | string | null;
   sonrakiBakimTarihi: Date | string | null;
   bakimHatirlatmaGonderildiAt: Date | string | null;
 };
@@ -65,6 +69,7 @@ export function yaklasanHatirlatmalariBul({
   musteriler,
   isletmeAd,
   yaklasmaGun = 30,
+  ziyaretsizEsikGun = 300, // 10 ay = 300 gün
   simdi = new Date(),
 }: {
   isler: IsInput[];
@@ -72,13 +77,16 @@ export function yaklasanHatirlatmalariBul({
   musteriler: MusteriInput[];
   isletmeAd: string;
   yaklasmaGun?: number;
+  ziyaretsizEsikGun?: number;
   simdi?: Date;
 }): HatirlatmaItem[] {
   const musteriMap = new Map(musteriler.map((m) => [m.id, m]));
   const aracMap = new Map(araclar.map((a) => [a.id, a]));
   const sonuc: HatirlatmaItem[] = [];
 
+  // 1. Manuel girilmiş Sonraki Bakım Tarihi hatırlatmaları
   for (const is of isler) {
+    if (is.asama === "IPTAL") continue;
     if (!is.sonrakiBakimTarihi || is.bakimHatirlatmaGonderildiAt) continue;
     const dt = new Date(is.sonrakiBakimTarihi);
     const kalanGun = gunFarki(dt, simdi);
@@ -110,6 +118,70 @@ export function yaklasanHatirlatmalariBul({
     });
   }
 
+  // 2. Otomatik 10 Ay (300+ Gün) Ziyaret Etmeyen Müşteri Yıllık Bakım Hatırlatması
+  const musteriSonZiyaretMap = new Map<
+    string,
+    { is: IsInput; ziyaretTarihi: Date }
+  >();
+
+  for (const is of isler) {
+    if (!is.musteriId || is.asama === "IPTAL") continue;
+    const hamTarih = is.teslimTarihi || is.createdAt;
+    if (!hamTarih) continue;
+
+    const ziyaretTarihi = new Date(hamTarih);
+    if (Number.isNaN(ziyaretTarihi.getTime())) continue;
+
+    const mevcut = musteriSonZiyaretMap.get(is.musteriId);
+    if (!mevcut || ziyaretTarihi.getTime() > mevcut.ziyaretTarihi.getTime()) {
+      musteriSonZiyaretMap.set(is.musteriId, { is, ziyaretTarihi });
+    }
+  }
+
+  for (const [musteriId, { is: sonIs, ziyaretTarihi }] of musteriSonZiyaretMap) {
+    // Bu son iş için zaten manuel bakım tarihi tanımlanmışsa veya hatırlatma gönderildiyse atla
+    if (sonIs.sonrakiBakimTarihi || sonIs.bakimHatirlatmaGonderildiAt) continue;
+
+    const gecenGun = -gunFarki(ziyaretTarihi, simdi);
+    if (gecenGun < ziyaretsizEsikGun) continue;
+
+    const musteri = musteriMap.get(musteriId);
+    if (!musteri) continue;
+
+    const arac = sonIs.aracId
+      ? aracMap.get(sonIs.aracId)
+      : araclar.find((a) => a.musteriId === musteriId) || null;
+    const musteriAd =
+      [musteri.ad, musteri.soyad].filter(Boolean).join(" ") ||
+      "Değerli Müşterimiz";
+    const plaka = arac?.plaka || null;
+    const ziyaretLabel = ziyaretTarihi.toLocaleDateString("tr-TR");
+    const gecenAy = Math.max(10, Math.floor(gecenGun / 30));
+    const sureMetni = gecenGun >= 365 ? "yaklaşık 1 yıl" : `${gecenAy} ay`;
+    const kalanGun = 365 - gecenGun; // 1 yıllık bakım döngüsüne kalan/geçen gün
+
+    const mesaj = plaka
+      ? `Sayın ${musteriAd}, ${plaka} plakalı aracınızla servisimize son ziyaretinizin (${ziyaretLabel}) üzerinden ${sureMetni} geçti. Yıllık yağ ve periyodik bakım zamanınız yaklaşıyor; kontrol ve randevu için bekleriz. ${isletmeAd} iyi yolculuklar diler.`
+      : `Sayın ${musteriAd}, servisimize son ziyaretinizin (${ziyaretLabel}) üzerinden ${sureMetni} geçti. Aracınızın yıllık yağ ve periyodik bakım zamanı yaklaşıyor; kontrol ve randevu için bekleriz. ${isletmeAd} iyi yolculuklar diler.`;
+
+    sonuc.push({
+      id: `ziyaret-${sonIs.id}`,
+      kayitId: sonIs.id,
+      tip: "ZIYARET",
+      tarih: ziyaretTarihi.toISOString().split("T")[0],
+      tarihLabel: ziyaretLabel,
+      kalanGun,
+      gecenGun,
+      musteriAd,
+      telefon: musteri.telefon || null,
+      plaka,
+      baslik: sonIs.baslik,
+      mesaj,
+      whatsappUrl: whatsappLinkOlustur(musteri.telefon, mesaj),
+    });
+  }
+
+  // 3. Araç Muayene Tarihi hatırlatmaları
   for (const arac of araclar) {
     if (!arac.muayeneTarihi || arac.muayeneHatirlatmaGonderildiAt) continue;
     const dt = new Date(arac.muayeneTarihi);

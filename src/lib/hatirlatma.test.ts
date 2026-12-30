@@ -70,4 +70,86 @@ describe("hatirlatma", () => {
     expect(liste[1].kalanGun).toBe(15);
     expect(liste[1].mesaj).toContain("34 ABC 123");
   });
+
+  it("10 aydır (300+ gün) uğramayan müşteriye otomatik yıllık bakım hatırlatması üretir, yakın zamanda gelene üretmez", () => {
+    const simdi = new Date("2026-12-30T10:00:00Z");
+    const musteriler = [
+      { id: "m-eski", ad: "Mehmet", soyad: "Kaya", telefon: "0533 444 55 66" },
+      { id: "m-yeni", ad: "Ali", soyad: "Demir", telefon: "0534 777 88 99" },
+      { id: "m-gonderildi", ad: "Veli", soyad: "Can", telefon: "0535 000 11 22" },
+    ];
+    const araclar = [
+      {
+        id: "a-eski",
+        musteriId: "m-eski",
+        plaka: "35 MHM 10",
+        marka: "FORD",
+        model: "FOCUS",
+        muayeneTarihi: null,
+        muayeneHatirlatmaGonderildiAt: null,
+      },
+    ];
+    const isler = [
+      // m-eski: 11 ay önce turbo değişimi yaptırdı, bir daha gelmedi -> hatırlatma çıkmalı
+      {
+        id: "is-11ay",
+        baslik: "Turbo Değişimi",
+        musteriId: "m-eski",
+        aracId: "a-eski",
+        asama: "TESLIM_EDILDI",
+        createdAt: new Date("2026-01-25T10:00:00Z"),
+        teslimTarihi: new Date("2026-01-26T15:00:00Z"),
+        sonrakiBakimTarihi: null,
+        bakimHatirlatmaGonderildiAt: null,
+      },
+      // m-yeni: 11 ay önce geldi AMA 2 ay önce tekrar geldi -> hatırlatma çıkmamalı
+      {
+        id: "is-ali-eski",
+        baslik: "Balata Değişimi",
+        musteriId: "m-yeni",
+        aracId: null,
+        asama: "TESLIM_EDILDI",
+        createdAt: new Date("2026-01-10T10:00:00Z"),
+        sonrakiBakimTarihi: null,
+        bakimHatirlatmaGonderildiAt: null,
+      },
+      {
+        id: "is-ali-yeni",
+        baslik: "Akü Değişimi",
+        musteriId: "m-yeni",
+        aracId: null,
+        asama: "TESLIM_EDILDI",
+        createdAt: new Date("2026-10-20T10:00:00Z"),
+        sonrakiBakimTarihi: null,
+        bakimHatirlatmaGonderildiAt: null,
+      },
+      // m-gonderildi: 11 ay önce geldi ve hatırlatma zaten gönderildi -> tekrar çıkmamalı
+      {
+        id: "is-veli",
+        baslik: "Triger Seti",
+        musteriId: "m-gonderildi",
+        aracId: null,
+        asama: "TESLIM_EDILDI",
+        createdAt: new Date("2026-01-15T10:00:00Z"),
+        sonrakiBakimTarihi: null,
+        bakimHatirlatmaGonderildiAt: new Date("2026-12-01T10:00:00Z"),
+      },
+    ];
+
+    const liste = yaklasanHatirlatmalariBul({
+      isler,
+      araclar,
+      musteriler,
+      isletmeAd: "Turunç Oto",
+      simdi,
+    });
+
+    expect(liste).toHaveLength(1);
+    expect(liste[0].tip).toBe("ZIYARET");
+    expect(liste[0].kayitId).toBe("is-11ay");
+    expect(liste[0].musteriAd).toBe("Mehmet Kaya");
+    expect(liste[0].plaka).toBe("35 MHM 10");
+    expect(liste[0].mesaj).toContain("Yıllık yağ ve periyodik bakım zamanınız yaklaşıyor");
+    expect(liste[0].whatsappUrl).toContain("https://wa.me/905334445566?text=");
+  });
 });

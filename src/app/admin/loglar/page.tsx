@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AppHeader } from "@/components/layout/app-header";
-import { aktifUyelik } from "@/lib/tenant";
 import { ServisSecici } from "./servis-secici";
 
 const SAYFA_BOYUTU = 25;
@@ -79,9 +78,9 @@ export default async function AdminLoglarPage({
     kapsam || isletmeFiltre || servisAdi || eylemFiltre
   );
 
-  const [isletmeler, adminCtx] = await Promise.all([
+  const [isletmeler, adminUyelik] = await Promise.all([
     db.orm.public.Isletme.all(),
-    aktifUyelik().catch(() => null),
+    db.orm.public.IsletmeUye.where({ userId: session.user.id, aktif: true }).first(),
   ]);
   const siraliIsletmeler = [...isletmeler].sort((a, b) =>
     a.ad.localeCompare(b.ad, "tr")
@@ -155,8 +154,8 @@ export default async function AdminLoglarPage({
       <AppHeader
         kullaniciAd={session.user.name || session.user.email || ""}
         isAdmin={true}
-        atolyeVar={Boolean(adminCtx)}
-        rol={adminCtx?.uyelik.rol ?? null}
+        atolyeVar={Boolean(adminUyelik)}
+        rol={adminUyelik?.rol ?? null}
         sidebarVar={false}
       />
 

@@ -8,7 +8,6 @@ import { formatTarih } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { AppHeader } from "@/components/layout/app-header";
-import { aktifUyelik } from "@/lib/tenant";
 import { suresiDolanKullaniciSayisi } from "@/lib/hesap-temizle";
 import { AdminIsletmeKarti } from "./admin-isletme-karti";
 import { suresiDolanlariTemizleAction } from "./actions";
@@ -43,12 +42,11 @@ export default async function AdminPage({
   const arama = (sp.q || "").trim().toLowerCase();
   const planFiltre = (sp.plan || "").trim().toUpperCase();
 
-  const [isletmeler, uyeler, kullanicilar, isler, atolyeCtx] = await Promise.all([
+  const [isletmeler, uyeler, kullanicilar, isler] = await Promise.all([
     db.orm.public.Isletme.all(),
     db.orm.public.IsletmeUye.all(),
     db.orm.public.User.all(),
     db.orm.public.Is.all(),
-    aktifUyelik().catch(() => null),
   ]);
 
   const userMap = new Map(kullanicilar.map((u) => [u.id, u]));
@@ -105,16 +103,14 @@ export default async function AdminPage({
   const adminUyelik = uyeler.find(
     (u) => u.userId === session.user.id && u.aktif
   );
-  const adminAtolyeVar = Boolean(atolyeCtx || adminUyelik);
-  const adminRol = atolyeCtx?.uyelik.rol ?? adminUyelik?.rol ?? null;
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
       <AppHeader
         kullaniciAd={session.user.name || session.user.email || ""}
         isAdmin={true}
-        atolyeVar={adminAtolyeVar}
-        rol={adminRol}
+        atolyeVar={Boolean(adminUyelik)}
+        rol={adminUyelik?.rol ?? null}
         sidebarVar={false}
       />
 

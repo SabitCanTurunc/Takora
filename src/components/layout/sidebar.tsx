@@ -13,7 +13,6 @@ import {
   Wallet,
   Crown,
   Search,
-  ShieldAlert,
   X,
   Menu,
 } from "lucide-react";
@@ -76,24 +75,20 @@ function NavLink({
 }
 
 export function Sidebar({
-  isAdmin = false,
   rol = "CALISAN",
 }: {
-  isAdmin?: boolean;
   rol?: string;
 }) {
   return (
     <aside className="hidden lg:flex flex-col w-56 shrink-0 border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 h-full">
-      <SidebarContent isAdmin={isAdmin} rol={rol} />
+      <SidebarContent rol={rol} />
     </aside>
   );
 }
 
 export function MobileSidebar({
-  isAdmin = false,
   rol = "CALISAN",
 }: {
-  isAdmin?: boolean;
   rol?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -135,14 +130,6 @@ export function MobileSidebar({
                   onClick={() => setOpen(false)}
                 />
               ))}
-              {isAdmin && (
-                <NavLink
-                  href="/admin"
-                  label="Süper Admin"
-                  icon={ShieldAlert}
-                  onClick={() => setOpen(false)}
-                />
-              )}
             </div>
           </div>
         </div>
@@ -152,10 +139,8 @@ export function MobileSidebar({
 }
 
 function SidebarContent({
-  isAdmin = false,
   rol = "CALISAN",
 }: {
-  isAdmin?: boolean;
   rol?: string;
 }) {
   const items = getNavItems(rol);
@@ -173,9 +158,6 @@ function SidebarContent({
             icon={item.icon}
           />
         ))}
-        {isAdmin && (
-          <NavLink href="/admin" label="Süper Admin" icon={ShieldAlert} />
-        )}
       </nav>
     </>
   );

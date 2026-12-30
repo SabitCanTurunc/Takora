@@ -144,8 +144,12 @@ export function DashboardView({
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant={h.tip === "BAKIM" ? "info" : "warning"}>
-                        {h.tip === "BAKIM" ? "Yıllık Bakım" : "Muayene"}
+                      <Badge variant={h.tip === "MUAYENE" ? "warning" : "info"}>
+                        {h.tip === "ZIYARET"
+                          ? "Yıllık Bakım (10+ Ay)"
+                          : h.tip === "BAKIM"
+                          ? "Yıllık Bakım"
+                          : "Muayene"}
                       </Badge>
                       {h.plaka && (
                         <span className="font-mono text-xs bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded font-medium">
@@ -157,12 +161,22 @@ export function DashboardView({
                       </span>
                     </div>
                     <p className="text-xs text-zinc-500 mt-1">
-                      Tarih: <strong>{h.tarihLabel}</strong> ·{" "}
-                      {h.kalanGun < 0
-                        ? `${Math.abs(h.kalanGun)} gün gecikti`
-                        : h.kalanGun === 0
-                        ? "Bugün"
-                        : `${h.kalanGun} gün kaldı`}
+                      {h.tip === "ZIYARET" ? (
+                        <>
+                          Son ziyaret: <strong>{h.tarihLabel}</strong> ·{" "}
+                          {Math.max(10, Math.floor((h.gecenGun ?? 300) / 30))} aydır
+                          servis kaydı yok
+                        </>
+                      ) : (
+                        <>
+                          Tarih: <strong>{h.tarihLabel}</strong> ·{" "}
+                          {h.kalanGun < 0
+                            ? `${Math.abs(h.kalanGun)} gün gecikti`
+                            : h.kalanGun === 0
+                            ? "Bugün"
+                            : `${h.kalanGun} gün kaldı`}
+                        </>
+                      )}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

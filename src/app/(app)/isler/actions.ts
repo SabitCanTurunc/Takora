@@ -727,13 +727,13 @@ export async function odemeSil(odemeId: string) {
 }
 
 export async function hatirlatmaTamamla(
-  tip: "BAKIM" | "MUAYENE",
+  tip: "BAKIM" | "MUAYENE" | "ZIYARET",
   kayitId: string
 ) {
   await yetkiKontrol("CALISAN");
   const isletmeId = await aktifIsletmeId();
 
-  if (tip === "BAKIM") {
+  if (tip === "BAKIM" || tip === "ZIYARET") {
     const is = await isTenantDogrula(kayitId, isletmeId);
     if (!is) return { hata: "İş bulunamadı." };
     await db.orm.public.Is.where({ id: kayitId }).update({

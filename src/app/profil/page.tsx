@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/prisma/db";
 import { adminMi } from "@/lib/admin";
-import { aktifUyelik } from "@/lib/tenant";
 import { AppHeader } from "@/components/layout/app-header";
 import { ProfilBilgileriKart } from "@/components/profil-bilgileri-kart";
 import { HesapSilKart } from "@/components/hesap-sil-kart";
@@ -16,8 +15,7 @@ export default async function ProfilPage() {
     redirect("/kurulum");
   }
 
-  const [atolyeCtx, uyelik, user, isAdmin] = await Promise.all([
-    aktifUyelik().catch(() => null),
+  const [uyelik, user, isAdmin] = await Promise.all([
     db.orm.public.IsletmeUye.where({ userId: session.user.id, aktif: true }).first(),
     db.orm.public.User.where({ id: session.user.id }).first(),
     Promise.resolve(adminMi(session.user.email)),
@@ -32,8 +30,8 @@ export default async function ProfilPage() {
       <AppHeader
         kullaniciAd={user?.name || session.user.name || session.user.email || ""}
         isAdmin={isAdmin}
-        atolyeVar={Boolean(atolyeCtx || uyelik)}
-        rol={atolyeCtx?.uyelik.rol ?? uyelik?.rol ?? null}
+        atolyeVar={Boolean(uyelik)}
+        rol={uyelik?.rol ?? null}
         sidebarVar={false}
       />
 
