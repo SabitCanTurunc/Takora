@@ -1,9 +1,14 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db } from "@/prisma/db";
+import { aktifUyelik } from "@/lib/tenant";
 import { adminMi } from "@/lib/admin";
+import { destekModundanCik } from "@/app/admin/actions";
 import { plakaNormalize, telefonEsitMi } from "@/lib/utils";
-import { PortalHeader } from "@/components/layout/portal-header";
+import { AppHeader } from "@/components/layout/app-header";
+import { Sidebar } from "@/components/layout/sidebar";
+import { Button } from "@/components/ui/button";
 import { GarajView, type KullaniciAracItem } from "./garaj-view";
 
 export default async function GarajPage() {
@@ -15,17 +20,31 @@ export default async function GarajPage() {
     redirect("/kurulum");
   }
 
-  const [uyelik, user, isAdmin] = await Promise.all([
+  const isAdmin = adminMi(session.user.email);
+
+  const [atolyeCtx, uyelik, user] = await Promise.all([
+    aktifUyelik().catch(() => null),
     db.orm.public.IsletmeUye.where({ userId: session.user.id, aktif: true }).first(),
     db.orm.public.User.where({ id: session.user.id }).first(),
-    Promise.resolve(adminMi(session.user.email)),
   ]);
+
+  const atolyeVar = Boolean(atolyeCtx);
+  const rol = atolyeCtx?.uyelik.rol ?? uyelik?.rol ?? null;
+  const destekModu = atolyeCtx?.destekModu ?? false;
+  const destekIsletmeAd = atolyeCtx?.destekIsletmeAd ?? null;
+
+  const aktifIsletme =
+    atolyeCtx?.isletmeId
+      ? await db.orm.public.Isletme.where({ id: atolyeCtx.isletmeId }).first()
+      : null;
 
   const userEmail = (user?.email || session.user.email || "").trim().toLowerCase();
   const userTelefon = user?.telefon || null;
   const sahipIsletme =
     uyelik && uyelik.rol === "SAHIP"
-      ? await db.orm.public.Isletme.where({ id: uyelik.isletmeId }).first()
+      ? uyelik.isletmeId === aktifIsletme?.id
+        ? aktifIsletme
+        : await db.orm.public.Isletme.where({ id: uyelik.isletmeId }).first()
       : null;
   const isletmeTelefon = sahipIsletme?.telefon || null;
 
@@ -96,21 +115,62 @@ export default async function GarajPage() {
     kullaniciAraclari.push(...plakaGruplari.values());
   }
 
+  const kullaniciAd = user?.name || session.user.name || session.user.email || "";
+  const icerik = (
+    <GarajView
+      kullaniciAraclari={kullaniciAraclari}
+      telefonVar={Boolean(userTelefon || isletmeTelefon)}
+      profilLink={atolyeVar && !isAdmin ? "/ayarlar#profil" : "/profil"}
+    />
+  );
+
+  if (atolyeVar) {
+    return (
+      <div className="flex h-full">
+        <Suspense fallback={<aside className="hidden lg:flex w-56 border-r border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 h-full" />}>
+          <Sidebar isAdmin={isAdmin} rol={rol || "CALISAN"} />
+        </Suspense>
+        <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+          {destekModu && (
+            <div className="bg-amber-500 text-zinc-950 px-4 py-1.5 text-xs font-medium flex items-center justify-between gap-2 shrink-0">
+              <span>
+                Destek Modu: <strong>{destekIsletmeAd}</strong> (Süper Admin müdahale görünümü)
+              </span>
+              <form action={destekModundanCik}>
+                <Button type="submit" size="sm" variant="secondary" className="h-6 px-2 text-xs">
+                  Admin Paneline Dön
+                </Button>
+              </form>
+            </div>
+          )}
+          <Suspense fallback={<header className="h-14 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shrink-0" />}>
+            <AppHeader
+              kullaniciAd={kullaniciAd}
+              atolyeVar={true}
+              isAdmin={isAdmin}
+              rol={rol}
+              isletmeAd={destekIsletmeAd || aktifIsletme?.ad || null}
+              sidebarVar={true}
+            />
+          </Suspense>
+          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+            <div className="max-w-4xl flex flex-col gap-6">{icerik}</div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      <PortalHeader
-        aktifSayfa="garaj"
-        kullaniciAd={user?.name || session.user.name || session.user.email || ""}
+      <AppHeader
+        kullaniciAd={kullaniciAd}
+        atolyeVar={false}
         isAdmin={isAdmin}
-        atolyeVar={Boolean(uyelik)}
+        sidebarVar={false}
       />
-
       <main className="max-w-4xl mx-auto px-4 py-6 flex flex-col gap-6">
-        <GarajView
-          kullaniciAraclari={kullaniciAraclari}
-          telefonVar={Boolean(userTelefon || isletmeTelefon)}
-          profilLink={uyelik && !isAdmin ? "/ayarlar#profil" : "/profil"}
-        />
+        {icerik}
       </main>
     </div>
   );

@@ -7,7 +7,8 @@ import { kalanAbonelikGunu, premiumMu } from "@/lib/planlar";
 import { formatTarih } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PortalHeader } from "@/components/layout/portal-header";
+import { AppHeader } from "@/components/layout/app-header";
+import { aktifUyelik } from "@/lib/tenant";
 import { suresiDolanKullaniciSayisi } from "@/lib/hesap-temizle";
 import { AdminIsletmeKarti } from "./admin-isletme-karti";
 import { suresiDolanlariTemizleAction } from "./actions";
@@ -42,11 +43,12 @@ export default async function AdminPage({
   const arama = (sp.q || "").trim().toLowerCase();
   const planFiltre = (sp.plan || "").trim().toUpperCase();
 
-  const [isletmeler, uyeler, kullanicilar, isler] = await Promise.all([
+  const [isletmeler, uyeler, kullanicilar, isler, atolyeCtx] = await Promise.all([
     db.orm.public.Isletme.all(),
     db.orm.public.IsletmeUye.all(),
     db.orm.public.User.all(),
     db.orm.public.Is.all(),
+    aktifUyelik().catch(() => null),
   ]);
 
   const userMap = new Map(kullanicilar.map((u) => [u.id, u]));
@@ -100,17 +102,20 @@ export default async function AdminPage({
     (i) => premiumMu(i.plan, i.planBitisTarihi) && i.planTipiDetay === "DEMO"
   ).length;
   const suresiDolanSilinecek = suresiDolanKullaniciSayisi(kullanicilar);
-  const adminAtolyeVar = uyeler.some(
+  const adminUyelik = uyeler.find(
     (u) => u.userId === session.user.id && u.aktif
   );
+  const adminAtolyeVar = Boolean(atolyeCtx || adminUyelik);
+  const adminRol = atolyeCtx?.uyelik.rol ?? adminUyelik?.rol ?? null;
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      <PortalHeader
-        aktifSayfa="admin"
+      <AppHeader
         kullaniciAd={session.user.name || session.user.email || ""}
         isAdmin={true}
         atolyeVar={adminAtolyeVar}
+        rol={adminRol}
+        sidebarVar={false}
       />
 
       <main className="max-w-6xl mx-auto px-4 py-6 flex flex-col gap-6">
@@ -179,15 +184,15 @@ export default async function AdminPage({
               ? isl.planTipiDetay === "DEMO"
                 ? "DEMO"
                 : isl.planTipiDetay === "YILLIK"
-                ? "YILLIK"
-                : "AYLIK"
+                  ? "YILLIK"
+                  : "AYLIK"
               : "FREE";
             const etiket = aktifPremium
               ? mevcutPaket === "DEMO"
                 ? "14 Günlük Demo"
                 : mevcutPaket === "YILLIK"
-                ? "Yıllık Premium"
-                : "Aylık Premium"
+                  ? "Yıllık Premium"
+                  : "Aylık Premium"
               : "Free";
 
             return (

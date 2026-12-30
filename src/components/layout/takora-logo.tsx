@@ -1,3 +1,4 @@
+import { useId } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -14,10 +15,14 @@ export function TakoraLogo({
   href = "/dashboard",
   invertText = false,
 }: TakoraLogoProps) {
+  const rawId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const bgGradientId = `takora-logo-bg-${rawId}`;
+  const accentGradientId = `takora-logo-accent-${rawId}`;
+
   return (
     <Link
       href={href}
-      className={cn("inline-flex items-center gap-2.5 group", className)}
+      className={cn("inline-flex items-center gap-2.5 group shrink-0", className)}
     >
       <svg
         viewBox="0 0 36 36"
@@ -28,7 +33,7 @@ export function TakoraLogo({
       >
         <defs>
           <linearGradient
-            id="takora-logo-bg"
+            id={bgGradientId}
             x1="0"
             y1="0"
             x2="36"
@@ -39,7 +44,7 @@ export function TakoraLogo({
             <stop offset="100%" stopColor="#27272a" />
           </linearGradient>
           <linearGradient
-            id="takora-logo-accent"
+            id={accentGradientId}
             x1="8"
             y1="8"
             x2="28"
@@ -50,7 +55,7 @@ export function TakoraLogo({
             <stop offset="100%" stopColor="#f97316" />
           </linearGradient>
         </defs>
-        <rect width="36" height="36" rx="9" fill="url(#takora-logo-bg)" />
+        <rect width="36" height="36" rx="9" fill={`url(#${bgGradientId})`} />
         <rect
           x="0.75"
           y="0.75"
@@ -65,7 +70,7 @@ export function TakoraLogo({
         <path d="M15.75 14.5H20.25V26.5L15.75 24.5V14.5Z" fill="#ffffff" />
         <path
           d="M22.5 17.5L27 14.5V20.5L22.5 23.5V17.5Z"
-          fill="url(#takora-logo-accent)"
+          fill={`url(#${accentGradientId})`}
         />
       </svg>
       {showText && (

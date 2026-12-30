@@ -7,7 +7,8 @@ import { formatTarihSaat } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { PortalHeader } from "@/components/layout/portal-header";
+import { AppHeader } from "@/components/layout/app-header";
+import { aktifUyelik } from "@/lib/tenant";
 import { ServisSecici } from "./servis-secici";
 
 const SAYFA_BOYUTU = 25;
@@ -78,9 +79,9 @@ export default async function AdminLoglarPage({
     kapsam || isletmeFiltre || servisAdi || eylemFiltre
   );
 
-  const [isletmeler, adminUyelik] = await Promise.all([
+  const [isletmeler, adminCtx] = await Promise.all([
     db.orm.public.Isletme.all(),
-    db.orm.public.IsletmeUye.where({ userId: session.user.id, aktif: true }).first(),
+    aktifUyelik().catch(() => null),
   ]);
   const siraliIsletmeler = [...isletmeler].sort((a, b) =>
     a.ad.localeCompare(b.ad, "tr")
@@ -151,11 +152,12 @@ export default async function AdminLoglarPage({
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950">
-      <PortalHeader
-        aktifSayfa="loglar"
+      <AppHeader
         kullaniciAd={session.user.name || session.user.email || ""}
         isAdmin={true}
-        atolyeVar={Boolean(adminUyelik)}
+        atolyeVar={Boolean(adminCtx)}
+        rol={adminCtx?.uyelik.rol ?? null}
+        sidebarVar={false}
       />
 
       <main className="max-w-6xl mx-auto px-4 py-6 flex flex-col gap-4">

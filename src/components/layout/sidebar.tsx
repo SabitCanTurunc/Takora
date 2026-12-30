@@ -116,7 +116,7 @@ export function MobileSidebar({
             onClick={() => setOpen(false)}
           />
           <div className="absolute left-0 top-0 bottom-0 w-64 bg-white dark:bg-zinc-950 shadow-xl">
-            <div className="flex items-center justify-between p-4 border-b border-zinc-200 dark:border-zinc-800">
+            <div className="h-14 px-4 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800">
               <TakoraLogo />
               <button
                 onClick={() => setOpen(false)}
@@ -161,7 +161,7 @@ function SidebarContent({
   const items = getNavItems(rol);
   return (
     <>
-      <div className="p-4 border-b border-zinc-200 dark:border-zinc-800">
+      <div className="h-14 px-4 flex items-center border-b border-zinc-200 dark:border-zinc-800 shrink-0">
         <TakoraLogo />
       </div>
       <nav className="flex-1 p-3 flex flex-col gap-1 overflow-y-auto">
